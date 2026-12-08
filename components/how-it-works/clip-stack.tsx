@@ -376,6 +376,28 @@ const backOut17 = gsap.parseEase("back.out(1.7)");
 
 const fileName = (src = "") => src.split("/").pop();
 
+/* Phones can refuse to start even a muted inline video without a gesture —
+   iPhones in Low Power Mode refuse all of them — and then the card used to
+   sit on its poster for good. A refused play() is queued here and retried
+   inside the visitor's next tap, swipe-end or key press, where the browser
+   allows it; one gesture retries every waiting clip. */
+const GESTURES = ["touchend", "click", "keydown"] as const;
+const waiting = new Set<() => void>();
+let armed = false;
+function retryOnGesture(fn: () => void) {
+  waiting.add(fn);
+  if (armed) return;
+  armed = true;
+  const fire = () => {
+    armed = false;
+    for (const ev of GESTURES) document.removeEventListener(ev, fire, true);
+    const list = [...waiting];
+    waiting.clear();
+    for (const f of list) f();
+  };
+  for (const ev of GESTURES) document.addEventListener(ev, fire, true);
+}
+
 function pickSources(clip: Clip, format: string) {
   let list = clip.sources;
   if (format && format !== "auto") {
@@ -476,10 +498,20 @@ export function ClipStack({
       return;
     }
     const p = v.play();
-    p?.catch?.(() => {
+    p?.catch?.((err: unknown) => {
       const r = run.current;
       if (r.active && r.playing && r.clip === k && v.paused && !r.timer) {
         holdInstead(k);
+      }
+      if ((err as { name?: string } | null)?.name === "NotAllowedError") {
+        retryOnGesture(() => {
+          const now = run.current;
+          if (!now.active || !now.playing || now.clip !== k || !v.paused) {
+            return;
+          }
+          killTimer();
+          v.play()?.catch?.(() => holdInstead(k));
+        });
       }
     });
   };

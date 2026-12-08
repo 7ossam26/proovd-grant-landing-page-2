@@ -266,7 +266,7 @@ html[data-cabinet-entry] .gd-intro {
    screen leaves ~8% clear on each side. */
 @media (max-width: 760px) {
   .gd-intro {
-    margin-top: calc(var(--nav-h, 60px) + clamp(12px, 4vw, 32px));
+    margin-top: var(--section-pad, 56px);
   }
   .gd-cabinet {
     height: 100vw;

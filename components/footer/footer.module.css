@@ -1,5 +1,4 @@
 .footer {
-  margin-top: var(--chapter-gap);
   display: flex;
   flex-direction: column;
   gap: clamp(28px, 4vw, 80px);

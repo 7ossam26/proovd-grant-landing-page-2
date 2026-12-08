@@ -81,7 +81,7 @@ const TABLET = {
 const PHONE = {
   name: 'phone', W: 390, H: 727, maxW: 460,
   head: { cy: 370, w: 362, size1: 34, size2: 19, gap: 10 },
-  card: { y: 370, w: 330, h: 56, av: 34, size: 15, small: 11, pad: 11, gap: 10, radius: 18, peek: 8 },
+  card: { y: 370, w: 376, h: 78, av: 50, size: 21, small: 14, pad: 14, gap: 12, radius: 24, peek: 10 }, /* owner: bigger on phones — readable (was 330 wide, 15px; ~17-18px on screen once the stage is fitted) */
   rows: [row(262, 40, 37, 11, 1.1, 1, 1, 0), row(206, 28, 26, 7, 1.4, 0.74, 0.86, 1.3), row(160, 21, 19, 5, 1.7, 0.56, 0.7, 0.7), row(122, 15, 14, 4, 2, 0.4, 0.52, 2.1), row(92, 11, 10, 3, 2.3, 0.3, 0.4, 3),
     row(466, 28, 26, 7, 1.4, 0.74, 0.86, 2.6), row(514, 22, 20, 6, 1.6, 0.62, 0.74, 3.4), row(556, 16, 15, 4, 1.9, 0.48, 0.6, 4.4), row(592, 12, 11, 3, 2.2, 0.36, 0.48, 5.1), row(622, 9, 8, 2, 2.5, 0.28, 0.38, 5.8)],
   V: 100, boost: 1.6, omega: 1.5, mask: 4.5, pilePitch: 30, nPile: 11,
@@ -945,6 +945,14 @@ function finished() {
   if (io) io.disconnect();
   hooks.done();
 }
+/* The story's pace. The site speeds it up when the visitor tries to scroll on while it plays (hurry), so holding
+   the page never feels stuck: their push fast-forwards the story instead. */
+let pace = 1;
+function hurry() {
+  if (!built || !started || built.tl.progress() === 1) return;
+  pace = Math.min(5, pace < 1.5 ? 2.6 : pace * 1.7);
+  built.tl.timeScale(pace);
+}
 /* Scroll-driven mode: where the page's scroll wants the story to be. */
 let wantP = 0;
 function seek(p) {
@@ -959,6 +967,7 @@ function rebuild() {
   const was = built && built.tl.isActive();
   if (built) built.tl.kill();
   built = build(layoutNow());
+  built.tl.timeScale(pace);
   fit();
   if (scrub && !reduce) { built.tl.progress(wantP, false); built.draw(); return; }
   if (reduce || done) { built.tl.progress(1, false); built.draw(); }
@@ -1025,5 +1034,5 @@ ready.then(() => {
 });
 
 
-return { seek };
+return { seek, hurry };
 }

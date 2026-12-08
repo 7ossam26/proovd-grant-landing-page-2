@@ -36,7 +36,9 @@ export function Footer() {
         data-rise
         data-delay="0.35"
       />
-      <p className={styles.legal}>© {new Date().getFullYear()} Proovd</p>
+      <p className={styles.legal} data-rise data-delay="0.5">
+        © {new Date().getFullYear()} Proovd
+      </p>
     </footer>
   );
 }

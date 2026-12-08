@@ -32,10 +32,18 @@ body {
   }
 }
 
-/* Room between chapters (components/story): owner, "clean cut, more
-   space". */
+/* The page's vertical rhythm (owner: "not too much, not too little"):
+   every section pads its content by this much above and below, and the
+   chapters sit edge to edge (components/story), so two sections are always
+   the same distance apart. <main> is a column so phones can reorder a
+   chapter. */
 :root {
-  --chapter-gap: clamp(72px, 14vh, 200px);
+  --section-pad: clamp(56px, 8.5vh, 112px);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Words that rise from their own baseline (components/story splitWords):

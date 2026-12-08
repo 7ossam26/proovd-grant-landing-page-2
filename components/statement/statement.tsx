@@ -26,17 +26,17 @@ const HEAD = "Get your first users without upfront marketing spend.";
 const SUB =
   "Proovd matches you with trusted creators across socials, podcasts, newsletters, blogs, and campuses. They earn commission only on preorders they bring.";
 
-/* The reveal's clock, in word-beats. Owner: the first cut was "way too
-   slow" — the headline now lands in under a second (a word every 0.1s),
-   while each digital step still holds for ~2–3 frames so the blocks read. */
+/* The reveal's clock, in word-beats. Owner: quick — the headline lands in
+   ~0.65s (a word every 65ms), while each digital step still holds for ~2
+   frames so the blocks read. */
 const WORD_GAP = 1; // a new word every beat
-const LETTER_GAP = 0.25; // letters of a word start this far apart
-const STEP = 0.4; // each digital step lasts this long
+const LETTER_GAP = 0.28; // letters of a word start this far apart
+const STEP = 0.55; // each digital step lasts this long
 const STEPS = 3; // solid → knocked out → mint on deep → plain text
-const DROP = 2.5; // the word's fall
+const DROP = 3; // the word's fall
 /** Seconds per word-beat when it plays in, and for the whole exit. */
-const BEAT = 0.1;
-const EXIT = 0.35;
+const BEAT = 0.065;
+const EXIT = 0.3;
 
 const words = HEAD.split(" ");
 
@@ -149,7 +149,7 @@ export function Statement() {
           ))}
         </h2>
         {/* rises as the headline lands — the eye drops to it next */}
-        <p className={styles.sub} data-words data-delay="0.6">
+        <p className={styles.sub} data-words data-delay="0.35">
           {SUB}
         </p>
       </div>

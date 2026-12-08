@@ -189,7 +189,7 @@
   }
 
   .mark {
-    width: clamp(72px, 21.6vw, 126px);
+    width: clamp(84px, 25.5vw, 140px); /* owner: a bit bigger on phones */
   }
 
   .links {

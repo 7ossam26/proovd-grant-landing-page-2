@@ -1,27 +1,27 @@
 "use client";
 
 /**
- * Pricing's entrance (owner: "expand on scroll like the card itself, and
- * quick, until it gets to full size, and everything else animates into
- * it").
+ * Pricing's entrance (owner: the card should "expand on scroll … quick",
+ * then everything animates into it — and later: it wasn't quick enough,
+ * people scrolled past before it finished).
  *
- * 1. The card opens with the scroll: a small rounded window of sky in the
- *    middle widens to the full card over half a screen of scrolling —
- *    short, so it reads as one gesture, not a wait. It runs backwards if
- *    you scroll back up.
- * 2. The moment it is full size, the contents flow in on their own clock,
- *    in the order the eye reads a price: the title rises → the old price
- *    shows and a line is drawn through it → the new price drops in with a
- *    small settle → "/ Campaign" → the glass panel slides in and its items
- *    rise one by one → the Start Campaign link, the fine print → the glow
- *    blooms in the corner. ~1.6s.
+ * 1. The card grows with the scroll — from 84% and a little low to full
+ *    size — over the first 30% of a screen after it appears: one short,
+ *    physical gesture (the whole card, not a window opening in it). It runs
+ *    backwards if you scroll back up.
+ * 2. When it is ~60% grown the contents flow in on their own clock, fast
+ *    (~1s), in the order the eye reads a price: the title rises → the old
+ *    price shows and is struck through → the new price drops in → "/
+ *    Campaign" → the glass panel slides in and its items rise → the Start
+ *    Campaign link → the fine print; the glow blooms behind it all. So it
+ *    has landed while the card is still in front of the visitor.
  * 3. When the next section arrives (components/story's "chapter:out") the
- *    contents run back out, fast, and the card closes; coming back up opens
- *    it again and replays the contents.
+ *    contents run out, fast, and the card lifts away; coming back plays it
+ *    again.
  *
  * It only ever animates toward the resting state the stylesheet already
  * draws, so if this never runs (no JS, reduced motion) the card is simply
- * there.
+ * there. If it throws, everything is shown.
  */
 
 import gsap from "gsap";
@@ -35,10 +35,6 @@ import {
 } from "@/components/story/story";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const SMALL = "inset(20% 27% 20% 27% round 5cqw)";
-const FULL = "inset(0% 0% 0% 0% round 2.45cqw)";
-const CLOSED = "inset(9% 12% 9% 12% round 4cqw)";
 
 export function PricingMotion() {
   useEffect(() => {
@@ -55,115 +51,152 @@ export function PricingMotion() {
     const [panelTitle] = q("panel-title");
     const frame = card?.parentElement;
     if (!card || !was || !title || !panelTitle || !frame) return;
-    const titleWords = splitWords(title);
-    const panelWords = splitWords(panelTitle);
-    const itemWords = q("item").map((li) => splitWords(li));
 
-    // Fail open: if the motion throws, the card is simply there.
     let ctx: gsap.Context | null = null;
     try {
+      const titleWords = splitWords(title);
+      const panelWords = splitWords(panelTitle);
+      const itemWords = q("item").map((li) => splitWords(li));
       ctx = gsap.context(() => {
-        // ── 2. The contents, once the card is full size.
+        // ── 2. The contents.
         const fill = gsap.timeline({
           paused: true,
-          defaults: { ease: "expo.out", duration: 0.8 },
+          defaults: { ease: "expo.out", duration: 0.6 },
         });
         riseWords(fill, titleWords, 0);
+        // explicit start AND end values everywhere: a from() reads its end
+        // from GSAP's transform cache, which a remount (StrictMode, Fast
+        // Refresh) leaves at the start value — the button stayed 16px left
         fill
-          .from(q("glow"), { opacity: 0, scale: 0.4, duration: 1.6 }, 0.1)
-          .from(was, { opacity: 0, y: 10, duration: 0.45 }, 0.28)
+          .fromTo(
+            q("glow"),
+            { opacity: 0, scale: 0.6 },
+            { opacity: 1, scale: 1, duration: 1 },
+            0,
+          )
+          .fromTo(
+            q("panel"),
+            { x: 36, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.6 },
+            0.12,
+          )
+          .fromTo(
+            was,
+            { opacity: 0, y: 8 },
+            { opacity: 0.85, y: 0, duration: 0.3 },
+            0.12,
+          )
           .fromTo(
             was,
             { "--strike": 0 },
-            { "--strike": 1, duration: 0.36, ease: "power2.inOut" },
-            0.52,
+            { "--strike": 1, duration: 0.26, ease: "power2.inOut" },
+            0.26,
           )
-          .from(
+          .fromTo(
             q("now"),
-            { yPercent: -55, opacity: 0, duration: 0.7, ease: "back.out(2.4)" },
-            0.74,
+            { yPercent: -50, opacity: 0 },
+            { yPercent: 0, opacity: 1, duration: 0.5, ease: "back.out(2)" },
+            0.38,
           )
-          .from(q("per"), { opacity: 0, x: -8, duration: 0.5 }, 0.88)
-          .from(q("panel"), { x: 46, opacity: 0, duration: 0.9 }, 0.42);
-        riseWords(fill, panelWords, 0.55);
+          .fromTo(
+            q("per"),
+            { opacity: 0, x: -6 },
+            { opacity: 1, x: 0, duration: 0.35 },
+            0.46,
+          );
+        riseWords(fill, panelWords, 0.2);
         itemWords.forEach((words, i) => {
-          riseWords(fill, words, 0.68 + i * 0.07);
+          riseWords(fill, words, 0.28 + i * 0.045);
         });
         fill
-          .from(q("cta"), { x: -24, opacity: 0, duration: 0.7 }, 1.1)
-          .from(q("fine"), { opacity: 0, duration: 0.6 }, 1.25);
-        // the words start below their lines until the fill plays
+          .fromTo(
+            q("cta"),
+            { x: -16, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.5 },
+            0.5,
+          )
+          .fromTo(
+            q("fine"),
+            { opacity: 0 },
+            { opacity: 0.9, duration: 0.4 },
+            0.6,
+          );
         gsap.set([...titleWords, ...panelWords, ...itemWords.flat()], {
           yPercent: 115,
         });
 
         let filled = false;
-        let closed = false;
-        let opened = 0;
+        let away = false;
+        let grown = 0;
         const fillIn = () => {
-          if (filled || closed) return;
+          if (filled || away) return;
           filled = true;
           fill.timeScale(1).play();
         };
         const fillOut = () => {
           if (!filled) return;
           filled = false;
-          fill.timeScale(2.6).reverse();
+          fill.timeScale(3).reverse();
         };
 
-        // ── 1. The card opens with the scroll.
-        // (its first update fires while it is being created — hence the guard)
-        let open: gsap.core.Tween | null = null;
-        open = gsap.fromTo(
+        // ── 1. The card grows with the scroll.
+        gsap.set(
+          [
+            ...q("glow"),
+            ...q("panel"),
+            was,
+            ...q("now"),
+            ...q("per"),
+            ...q("cta"),
+            ...q("fine"),
+          ],
+          { opacity: 0 },
+        );
+        gsap.fromTo(
           card,
-          { clipPath: SMALL },
+          { scale: 0.84, y: 48, transformOrigin: "50% 60%" },
           {
-            clipPath: FULL,
+            scale: 1,
+            y: 0,
             ease: "power2.out",
             scrollTrigger: {
               trigger: frame,
-              start: "top 92%",
-              end: "top 42%",
-              scrub: 0.35,
+              start: "top 100%",
+              end: "top 70%",
+              scrub: 0.25,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
-                opened = self.progress;
+                grown = self.progress;
+                if (grown >= 0.6) fillIn();
+                else if (grown < 0.3) fillOut();
               },
-            },
-            onUpdate: () => {
-              if (!open) return;
-              const p = open.progress();
-              if (p >= 0.999) fillIn();
-              else if (p < 0.94) fillOut();
             },
           },
         );
 
-        // ── 3. Out as the next section arrives; open again on return.
+        // ── 3. Away as the next section arrives; back on return.
         const onOut = () => {
-          closed = true;
+          away = true;
           fillOut();
-          gsap.to(card, {
-            clipPath: CLOSED,
+          gsap.to(frame, {
             opacity: 0,
-            duration: 0.45,
+            y: -32,
+            duration: 0.4,
             ease: "power3.in",
             overwrite: "auto",
           });
         };
         const onIn = () => {
-          if (!closed) return;
-          closed = false;
-          gsap.to(card, {
-            clipPath: FULL,
+          if (!away) return;
+          away = false;
+          gsap.to(frame, {
             opacity: 1,
-            duration: 0.6,
+            y: 0,
+            duration: 0.55,
             ease: "expo.out",
             overwrite: "auto",
-            onComplete: () => {
-              if (opened >= 0.999) fillIn();
-            },
           });
+          if (grown >= 0.6) fillIn();
         };
         chapter.addEventListener(CHAPTER_IN, onIn);
         chapter.addEventListener(CHAPTER_OUT, onOut);
@@ -173,6 +206,7 @@ export function PricingMotion() {
         };
       }, root);
     } catch {
+      // Fail open: show the card as the stylesheet draws it.
       ctx?.revert();
       ctx = null;
     }

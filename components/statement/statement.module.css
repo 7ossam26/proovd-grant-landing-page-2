@@ -1,14 +1,15 @@
-/* Statement — from the owner's banner (2000px wide): deep green #001407,
-   the headline in mint #42ED98 across ~45% of the width in two lines, the
-   line under it near-white at ~1.4vw. Sizes are in vw so the two lines
-   break where the banner breaks them. */
+/* Statement — a band, as in the owner's banner (2000 × 513): deep green
+   #001407, the headline in mint #42ED98 across ~45% of the width in two
+   lines, the line under it near-white at ~1.4vw. Owner: not a whole screen
+   — "more of a band". Its padding gives the banner's own proportion (the
+   band is ~26vw tall on desktop). Sizes are in vw so the lines break where
+   the banner breaks them. */
 
 .statement {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 100svh;
-  padding: calc(var(--nav-h, 70px) + 4vh) 6vw 6vh;
+  padding: clamp(56px, 5vw, 128px) 6vw;
   background: #001407;
   color: #f2fbf4;
   font-family: Satoshi, Arial, sans-serif;
@@ -93,7 +94,7 @@
 
 @media (max-width: 760px) {
   .statement {
-    padding: calc(var(--nav-h, 60px) + 3vh) 6vw 5vh;
+    padding: clamp(52px, 15vw, 72px) 6vw;
   }
 
   .inner {

@@ -178,7 +178,10 @@
   }
 
   .logo {
-    width: calc(21.07 * var(--s));
+    width: calc(
+      25.3 *
+      var(--s)
+    ); /* owner: a bit bigger on phones (was 21.07) */
   }
 
   .headline {
@@ -197,10 +200,10 @@
   .start {
     margin-top: calc(8.6 * var(--s));
     width: calc(43.65 * var(--s));
-    height: calc(8.47 * var(--s));
+    height: calc(9.3 * var(--s));
     border-width: calc(0.514 * var(--s));
     border-radius: calc(1.9 * var(--s));
-    font-size: calc(3.7 * var(--s));
+    font-size: calc(4.5 * var(--s)); /* owner: a bit bigger (was 3.7) */
   }
 }
 

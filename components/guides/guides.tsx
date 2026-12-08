@@ -77,17 +77,54 @@ export function Guides() {
   // cabinet.js reads window.__cabinetOffscreen): off screen it would keep
   // rendering — and reading pixels back from WebGL — for nobody, and every
   // other section's motion paid for it in frames. Its clock pauses with it.
+  // On touch screens it also holds still while the page is being scrolled
+  // (owner: scrolling was "especially bad" here) and picks up the moment
+  // the finger lets go; the last frame stays on screen meanwhile. And on
+  // phones its lens renders at two-thirds resolution — the fisheye's own
+  // softness hides it, and it is ~55% less work per frame.
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
     const w = window as Window & { __cabinetOffscreen?: boolean };
-    const io = new IntersectionObserver(([entry]) => {
-      w.__cabinetOffscreen = !entry.isIntersecting;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      const lens = document.getElementById("cabinet-lens");
+      if (lens instanceof HTMLCanvasElement && !lens.dataset.scaled) {
+        lens.dataset.scaled = "";
+        lens.width = 1040;
+        lens.height = 1033;
+      }
+    }
+    let inView = false;
+    let scrolling = false;
+    let idle = 0;
+    const apply = () => {
+      const off = !inView || scrolling;
+      if (w.__cabinetOffscreen === off) return;
+      w.__cabinetOffscreen = off;
       window.dispatchEvent(new Event("cabinet:visibility"));
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      apply();
     });
     io.observe(root);
+    const onScroll = () => {
+      if (!scrolling) {
+        scrolling = true;
+        apply();
+      }
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        scrolling = false;
+        apply();
+      }, 140);
+    };
+    if (touch) window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(idle);
       w.__cabinetOffscreen = false;
       window.dispatchEvent(new Event("cabinet:visibility"));
     };

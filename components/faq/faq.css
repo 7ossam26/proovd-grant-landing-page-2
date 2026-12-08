@@ -431,3 +431,16 @@
 #faq .card::after {
   content: none;
 }
+
+/* Page rhythm (site, not in the original): the FAQ is a section among
+   others, not a screen of its own — the shared padding above and below, no
+   full-screen minimum. */
+#faq {
+  padding-block: var(--section-pad, 64px);
+}
+@media (min-width: 900px) {
+  #faq .lay {
+    min-height: 0;
+    padding-block: 0;
+  }
+}

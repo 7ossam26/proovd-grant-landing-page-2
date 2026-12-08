@@ -286,16 +286,9 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
   );
   expect(offscreen).toBe(0);
 
-  // Pricing: the card opens out with the scroll, then fills: the title
-  // rises, and the CTA (to the founder form) arrives.
+  // Pricing: the card grows in with the scroll, then fills: the CTA (to
+  // the founder form) arrives, in line with the title.
   await scrollToChapter(page, "#pricing");
-  await expect
-    .poll(() =>
-      page
-        .locator("#pricing [data-pm='card']")
-        .evaluate((c) => getComputedStyle(c).clipPath),
-    )
-    .toMatch(/^inset\(0(px|%)?( 0(px|%)?)*( round|\))/);
   await expect(page.locator("#pricing-title")).toBeVisible();
   const cta = page
     .locator("#pricing")
@@ -304,6 +297,18 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
   await expect
     .poll(() => cta.evaluate((a) => getComputedStyle(a).opacity))
     .toBe("1");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const a = document.querySelector("#pricing [data-pm='cta']");
+        const t = document.getElementById("pricing-title");
+        if (!a || !t) return 99;
+        return Math.abs(
+          a.getBoundingClientRect().left - t.getBoundingClientRect().left,
+        );
+      }),
+    )
+    .toBeLessThan(2);
 
   // FAQ: the headline types out and the first thread plays.
   await scrollToChapter(page, "#faq");
@@ -320,6 +325,113 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
     window.scrollTo(0, document.documentElement.scrollHeight),
   );
   await expect(page.locator("[data-footer]")).toBeInViewport();
+});
+
+test.describe("on a phone", () => {
+  test.use({
+    viewport: { width: 390, height: 664 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test("scrolls natively, steps How it works one card per swipe", async ({
+    page,
+  }) => {
+    await page.goto("/test");
+    await waitForHero(page);
+    // Customer intelligence comes before How it works here (owner)
+    const order = await page.evaluate(() =>
+      ["#ci", "#how-it-works"].map(
+        (s) =>
+          document.querySelector(s)?.getBoundingClientRect().top ?? Number.NaN,
+      ),
+    );
+    expect(order[0]).toBeLessThan(order[1]);
+    // nothing on the page makes a touch scroll wait for JavaScript
+    const cdp = await page.context().newCDPSession(page);
+    const blocking = async () => {
+      const out: string[] = [];
+      for (const expression of ["window", "document"]) {
+        const o = await cdp.send("Runtime.evaluate", { expression });
+        const l = await cdp.send("DOMDebugger.getEventListeners", {
+          objectId: o.result.objectId as string,
+        });
+        for (const x of l.listeners) {
+          if (/^(touchmove|wheel)$/.test(x.type) && !x.passive)
+            out.push(x.type);
+        }
+      }
+      return out;
+    };
+    expect(await blocking()).toEqual([]);
+
+    // How it works pins; each swipe moves exactly one card
+    const swipe = (from: number, to: number) =>
+      page.evaluate(
+        ([a, b]) => {
+          const t = (y: number) =>
+            new Touch({
+              identifier: 1,
+              target: document.body,
+              clientX: 195,
+              clientY: y,
+            });
+          const s = t(a);
+          const e = t(b);
+          window.dispatchEvent(
+            new TouchEvent("touchstart", {
+              touches: [s],
+              changedTouches: [s],
+              cancelable: true,
+            }),
+          );
+          window.dispatchEvent(
+            new TouchEvent("touchmove", {
+              touches: [e],
+              changedTouches: [e],
+              cancelable: true,
+            }),
+          );
+          window.dispatchEvent(
+            new TouchEvent("touchend", {
+              touches: [],
+              changedTouches: [e],
+              cancelable: true,
+            }),
+          );
+        },
+        [from, to],
+      );
+    const front = () =>
+      page
+        .locator("#how-it-works .hiw-card")
+        .evaluateAll((cs) =>
+          cs.findIndex((c) => !c.hasAttribute("aria-hidden")),
+        );
+    const top = await page.evaluate(
+      () =>
+        (document
+          .querySelector("#how-it-works")
+          ?.closest("[data-chapter]")
+          ?.getBoundingClientRect().top ?? 0) + window.scrollY,
+    );
+    await page.evaluate((y) => window.scrollTo(0, y - 150), top);
+    await page.waitForTimeout(150);
+    await page.evaluate((y) => window.scrollTo(0, y + 30), top);
+    await page.waitForTimeout(300);
+    for (let k = 1; k <= 3; k++) {
+      await swipe(520, 320);
+      await expect.poll(front).toBe(k);
+      await page.waitForTimeout(550);
+    }
+    // past the last card the lock lets go and the page glides on
+    const held = await page.evaluate(() => window.scrollY);
+    await swipe(520, 320);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(held + 200);
+    expect(await blocking()).toEqual([]);
+  });
 });
 
 test("proovd.co holds the loader at 90%; the full page lives at /test", async ({

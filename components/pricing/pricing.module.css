@@ -13,18 +13,17 @@
    edge where the 45° light lands. */
 
 .section {
-  --gap: clamp(24px, 5vh, 72px);
+  --gap: var(--section-pad, 64px);
   display: grid;
   place-items: center;
-  min-height: 100svh;
-  /* centred in the space under the navbar */
-  padding: calc(var(--nav-h, 0px) + var(--gap)) 0 var(--gap);
+  /* the page's rhythm above and below the card */
+  padding: var(--gap) 0;
   background: #fcfcfc;
 }
 
 .frame {
   /* the reference proportion (71.2vw), kept inside the screen under the
-     navbar.
+     navbar (and its padding).
      Tablets: never narrower than 760px (or 92vw) — at 71.2vw an 800px
      screen set the fine print at 7px. Continuous: the floor hands over to
      71.2vw at 1068px. */
@@ -48,13 +47,22 @@
 
 .glow {
   position: absolute;
-  left: 86.5cqw;
-  top: -2.16cqw;
-  width: 22.6cqw;
-  height: 19.3cqw;
+  /* the blurred ellipse drawn as a soft radial gradient: the same light,
+     without a filter that had to be re-rasterised every frame it moved
+     (that was heavy on phones). Its box is the ellipse plus the blur's
+     reach (Figma blur 276.23 → ~2σ around 314 × 268 at the reference). */
+  left: 76.5cqw;
+  top: -12.6cqw;
+  width: 42.6cqw;
+  height: 40.2cqw;
   border-radius: 50%;
-  background: #fff;
-  filter: blur(9.94cqw);
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.62) 45%,
+    rgb(255 255 255 / 0.18) 78%,
+    rgb(255 255 255 / 0) 100%
+  );
   pointer-events: none;
 }
 
@@ -149,7 +157,6 @@
   text-decoration: none;
   -webkit-text-stroke: 0.18em #d1ffbf;
   paint-order: stroke fill;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* proovd.css draws a scaled underline under every link (a::after) */
@@ -238,7 +245,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cta,
   .cta .arrow {
     transition: none;
   }
@@ -248,8 +254,7 @@
    call to action — on the same sky, sized off the card's own width. */
 @media (max-width: 760px) {
   .section {
-    /* the card starts under the navbar */
-    padding: calc(var(--nav-h, 60px) + 10px) 0 18px;
+    padding: var(--gap) 0;
   }
 
   .frame {
@@ -266,11 +271,10 @@
   }
 
   .glow {
-    left: 62cqw;
-    top: -6cqw;
-    width: 56cqw;
-    height: 48cqw;
-    filter: blur(24cqw);
+    left: 46cqw;
+    top: -22cqw;
+    width: 84cqw;
+    height: 76cqw;
   }
 
   .main,

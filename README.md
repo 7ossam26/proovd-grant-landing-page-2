@@ -5,12 +5,14 @@ Vitals**. A loading screen (`components/loader.tsx`) covers the page until
 every asset on the page is in. A sticky navbar (`components/nav`) arrives
 once you scroll past the hero and takes its wordmark. The page is a run of
 chapters (`components/story`), each playing its entrance as it arrives
-while the one before plays its exit: the hero, a statement with a green
-letter reveal, How it works (a drag carousel), Customer intelligence (the
-page holds while its story plays), Guides, Pricing (the card opens as you
-scroll to it), Founder FAQs, then the footer. Four sections are ports of
-the owner's own HTML builds; Pricing is built from their screenshot and
-Figma values (see CLAUDE.md).
+and its exit as it leaves: the hero, a statement band with a green letter
+reveal, How it works (a drag carousel; on phones the page holds and each
+swipe moves one card), Customer intelligence (the page holds while its
+story plays; on phones it comes before How it works), Guides, Pricing (the
+card grows as you scroll to it, then fills in), Founder FAQs, then the
+footer. Four sections are ports of the owner's own HTML builds; Pricing is
+built from their screenshot and Figma values (see CLAUDE.md). For now,
+proovd.co holds its loader at 90% and the full page lives at `/test`.
 
 ## Stack
 
@@ -18,9 +20,11 @@ Figma values (see CLAUDE.md).
 - **npm**
 - **Biome** — linting + formatting (no ESLint, no Prettier)
 - **Vitest** + React Testing Library (unit) · **Playwright** (E2E/smoke)
-- **GSAP** (with ScrollTrigger, Draggable, InertiaPlugin) drives the
-  chapters and the sections; the hero and loader use native primitives (rAF,
-  Web Animations API, CSS).
+- **GSAP** animates the chapters and the sections (ScrollTrigger for the
+  pricing card; Draggable + InertiaPlugin for the How it works carousel,
+  loaded on wider screens only); an IntersectionObserver decides when each
+  chapter enters and leaves. The hero and loader use native primitives
+  (rAF, Web Animations API, CSS).
 - **Satoshi**, self-hosted (variable woff2) via `@font-face` in `proovd.css`
 - **Docker** (`output: "standalone"`) → **Dokploy** on a VPS (auto-deploy on `main`)
 - **Analytics:** Microsoft Clarity + self-hosted Umami — env-gated, production-only

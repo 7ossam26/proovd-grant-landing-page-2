@@ -9,12 +9,11 @@
 .ci {
   position: relative;
   width: 100%;
-  /* a full screen, the stage centred under the navbar (engine.js keeps the
-     stage short enough to fit) */
-  min-height: 100svh;
+  /* the page's rhythm above and below the stage (engine.js keeps the stage
+     short enough to fit on screen under the navbar) */
   display: grid;
   align-content: center;
-  padding-top: var(--nav-h, 0px);
+  padding: var(--section-pad, 64px) 0;
   box-sizing: border-box;
   background: #fcfcfc; /* owner: #FCFCFC (was #fafafa) */
   color: #012d10;

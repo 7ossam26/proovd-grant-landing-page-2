@@ -24,26 +24,28 @@ export function Landing({ loaderHoldAt }: { loaderHoldAt?: number }) {
       <Nav />
       {/* Chapters (components/story): each section plays its entrance when
           it arrives and its exit when the next one does. */}
+      {/* the owner's order; on phones Customer intelligence comes before
+          How it works (CSS order — the conductor follows the screen) */}
       <main>
-        <Chapter theme="photo">
+        <Chapter theme="photo" order={1}>
           <Hero />
         </Chapter>
-        <Chapter theme="dark">
+        <Chapter theme="dark" order={2}>
           <Statement />
         </Chapter>
-        <Chapter theme="light">
+        <Chapter theme="light" order={3} phoneOrder={4} phoneHold={60}>
           <HowItWorks />
         </Chapter>
-        <Chapter theme="light">
+        <Chapter theme="light" order={4} phoneOrder={3}>
           <CustomerIntelligence />
         </Chapter>
-        <Chapter theme="light">
+        <Chapter theme="light" order={5}>
           <Guides />
         </Chapter>
-        <Chapter theme="light">
+        <Chapter theme="light" order={6}>
           <Pricing />
         </Chapter>
-        <Chapter theme="light">
+        <Chapter theme="light" order={7}>
           <Faq />
         </Chapter>
       </main>
