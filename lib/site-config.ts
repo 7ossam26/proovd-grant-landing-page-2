@@ -38,9 +38,9 @@ export const siteConfig = {
    */
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://proovd.co",
 
-  /** Founder conversion CTA target (hero, nav "Jump in", "Start Campaign", pricing). */
+  /** Founder conversion CTA target (sign-in for founders). */
   founderUrl: "https://app.proovd.co/login",
-  /** Affiliate/creator entry (nav "Got an audience?"). */
+  /** Affiliate/creator entry. */
   affiliateUrl: "https://app.proovd.co/affiliate/login",
 
   /**

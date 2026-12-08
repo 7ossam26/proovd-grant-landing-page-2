@@ -1,239 +1,258 @@
-/* Hero — full-bleed image moment. Acts as a dark section (§1 mode-dark
-   colors) because the type sits on a photo. Responsive units only; px is
-   reserved for border width + radius via the proovd.css tokens. */
+/* Hero — the owner's design, 1:1. Every size below was measured off the
+   owner's screenshots (desktop: a 1952×1202 viewport; phone: an iPhone at
+   393×698) and re-expressed in one unit, --hu, so the composition holds at
+   every size instead of only at the one it was drawn at:
+
+     landscape  --hu = 1vw, capped at 2.2svh so a very wide, short window
+                still fits the group above the fold;
+     portrait   --hu = 1vw, capped at 0.5625svh so a squat portrait window
+                (tablets, short phones) doesn't grow the type into his head.
+
+   Every type-group length is `N * var(--s)`, where --s = --hu × --fit. --fit
+   is 1 at the design sizes; components/hero.tsx lowers it only when the
+   type would otherwise come within reach of his silhouette or leave the
+   hero — "the text never goes onto his face, at any screen size". Margins
+   to the screen edges ride --hu alone, so they don't shrink with the type.
+
+   Owner tweaks on top of the screenshots: the group sits a little further
+   left (3.74 → 3hu landscape, 4.99 → 4hu portrait), the headline is ~4%
+   bigger with tighter leading, the subtitle ~2% bigger than measured, and
+   the type carries the Figma drop shadow. The photo is zoomed and slid
+   right — see `.photo`.
+
+   The unit is --hu, NOT --u: proovd.css draws every link's underline as
+   `a::after { transform: scaleX(var(--u, 0)) }`, so a length in --u turns
+   that hairline on under the Start button.
+
+   KEEP IN SYNC: the 5/4 aspect breakpoint is PORTRAIT_QUERY in
+   lib/hero-photo.ts, and each `.photo` object-position must match that
+   posture's anchorX/anchorY there — the face check maps his silhouette
+   through the same placement. */
 
 .hero {
+  --hu: min(1vw, 2.2svh);
+  --fit: 1;
+  --s: calc(var(--hu) * var(--fit));
+  /* The owner's Figma drop shadow on the type: X 0, Y 4, blur 88.4, black
+     at 29% — a wide, soft halo that lifts the white off the wall without
+     reading as a shadow. Sized in --s (≈1.33× the headline's own size,
+     the Figma ratio) so it scales with the type. */
+  --type-shadow: 0 calc(0.26 * var(--s)) calc(5.85 * var(--s)) rgb(0 0 0 / 0.29);
   position: relative;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: clamp(1.25rem, 2.5vw, 2rem);
-  padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 3.5vw, 3.5rem)
-    clamp(4.5rem, 11vw, 10rem); /* larger bottom pad biases the centered
-                                          group upward, closer to the logo */
-  background-color: var(--dark); /* holds the moment until the image paints */
+  height: 100svh;
   overflow: hidden;
+  /* The photo's own wall tone: what shows while it decodes. */
+  background-color: #88807a;
 }
 
-/* The backdrop box. On the intro's clip path it is filled by a <canvas>
-   carrying the stinger's own last frame; there is NO fallback still any more
-   (the owner deleted the hero art when the asset set went webp), so on every
-   other path — reduced motion, Save-Data, refused autoplay, no JS — .hero's
-   background-color IS the surface. The crop below MUST equal `.video`'s
-   object-position in intro-gate.module.css, on BOTH postures: intro-gate
-   hands the clip's last frame over on a single paint, so any disagreement
-   shows up as that frame jumping as the gate fades. */
 .bg {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  /* Anchored RIGHT, not centre. The subject sits in the right half of a 16:9
-     frame, so centre-anchoring cropped into his face the moment the viewport
-     got narrower than 16:9. Anchored right, `cover` can only ever eat the
-     empty room on the left, and he stays whole at every width.
-
-     TOP, not centre, for the same reason on the other axis: his hair starts
-     0.9% down the frame — flush with the top edge — while there is ~15% of
-     dead room below his beard. Centre-anchoring split the vertical crop
-     evenly and so shaved his hair on any viewport wider than 16:9. Anchored
-     top, the crop comes off the desk instead. (Both numbers were measured
-     off the frame; past ~2.09 aspect something must clip whatever we do, and
-     the bottom of a beard is the cheapest thing to lose.)
-
-     Phones override this below — do not "tidy" the two into one value. */
-  background-position: right top;
   z-index: 0;
 }
 
-/* The intro's snapshotted last frame — a <canvas> the gate drops in here
-   (intro-gate.tsx). It MUST crop exactly like the background above or the
-   hand-off from clip to still would jump. This is the single source of truth
-   for that crop; the gate deliberately sets no inline geometry. */
-.bg > [data-hero-frame] {
+/* components/hero.tsx sets left/top/width/height inline from
+   coverPlacement() in lib/hero-photo.ts — cover, pinned right-top (portrait:
+   right-bottom), zoomed 1.1× and slid right 6% per the owner. These rules
+   are only the frame before that runs; the zoom and slide live there, once,
+   because the face check has to map his silhouette through the same
+   numbers. */
+.photo {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  display: block;
   width: 100%;
   height: 100%;
+  max-width: none; /* proovd.css caps img at 100%; this one overhangs */
   object-fit: cover;
   object-position: right top;
 }
 
-/* JS off: no gate, no clip, no snapshot — and no still exists any more, so
-   the hero stands on its background-color surface. */
+.photo:not([src]) {
+  visibility: hidden;
+}
 
-.hero > :not(.bg) {
+/* The type group, centred on 37.5% of the height (the design's own
+   centre: logo top at 14.6%, button bottom at 60.4% on the 1952×1202
+   reference). `safe` so a group taller than its box pins to the top rather
+   than spilling above it. */
+.content {
   position: relative;
   z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: safe center;
+  /* owner (2026-12-08, the live site): the group centred on 40.4% of the
+     height and 3.28hu in from the left — logo top 18.5%, button bottom
+     62.3% on 1952×1202 */
+  padding: 0 0 19.2svh calc(3.28 * var(--hu));
 }
 
 .logo {
-  height: clamp(1.375rem, 3.5vw, 5.25rem);
-  margin-top: clamp(0.75rem, 1.5vw, 2.25rem);
-  width: auto;
-  align-self: flex-start;
+  display: block;
+  width: calc(11.37 * var(--s));
+  height: auto;
 }
 
 .headline {
-  /* 5.5vw = the 110px headline at a 2000px screen — same proportion of the
-     viewport at every size, so it never spreads into the photo's subject */
-  font-size: clamp(2rem, 6.2vw, 9.25rem);
-  font-weight: 900; /* Satoshi Black — the family's heaviest cut */
-  font-variation-settings: "wght" 900; /* pin the variable axis explicitly */
-  line-height: 1.28;
-  letter-spacing: -0.01em;
+  margin: calc(3.24 * var(--s)) 0 0;
+  font-size: calc(4.27 * var(--s)); /* 83px at 1952 — the live site */
+  font-weight: 700; /* Satoshi Bold — measured off the screenshots */
+  font-variation-settings: "wght" 700;
+  line-height: 1.15; /* owner: a bit tighter than the screenshots' 1.253 */
+  letter-spacing: 0;
   color: var(--white);
-  margin: auto 0 0; /* with .start's margin-bottom:auto, centers the group */
-  max-width: 12ch;
+  text-shadow: var(--type-shadow);
+  max-width: none;
 }
 
-/* Figma "component-1" button, converted to responsive values:
-   27.39px type → fluid clamp; 16.1/80.6px padding → em so it scales with
-   the type; border stays px (the one legal px use). */
+/* "Don’t grow old" / "finding your first user", at every size */
+.hline {
+  display: block;
+}
 
+.sub {
+  /* live site: 553px wide, 54px under the headline's last baseline */
+  margin: calc(1.95 * var(--s)) 0 0;
+  font-size: calc(1.72 * var(--s));
+  font-weight: 500; /* Satoshi Medium */
+  font-variation-settings: "wght" 500;
+  line-height: 1.25;
+  color: var(--white);
+  text-shadow: var(--type-shadow);
+  max-width: none;
+}
+
+/* The owner's Figma button: #FCFCFC fill, #41ED98 stroke, #013F17 label.
+   A fixed box rather than padding, so it is the same shape at every size. */
 .start {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-start;
-  background: var(--white);
+  margin-top: calc(3.91 * var(--s));
+  width: calc(11.48 * var(--s));
+  height: calc(3.64 * var(--s));
+  background: #fcfcfc;
   color: var(--dark);
-  border: 5px solid var(--brand);
-  border-radius: var(--radius);
-  padding: 0.59em 2.94em;
-  min-height: var(--touch);
-  margin-top: clamp(2.25rem, 4.5vw, 4rem);
-  margin-bottom: auto; /* pairs with the headline's margin-top:auto */
-  /* The floor used to be 0.8125rem (13px) against a 63px headline, which read
-     as an afterthought on every smaller laptop. Raised so it stays legible at
-     1024 without competing with the headline. Phones override this below. */
-  font-size: clamp(1rem, 1.5vw, 1.625rem);
-  font-weight: 900;
-  line-height: 1.1;
+  border: calc(0.23 * var(--s)) solid var(--brand);
+  border-radius: calc(0.77 * var(--s));
+  font-size: calc(1.38 * var(--s));
+  font-weight: 900; /* Satoshi Black */
+  font-variation-settings: "wght" 900;
+  line-height: 1;
   text-decoration: none;
 }
 
-@media (max-width: 600px) {
-  .start {
-    border-width: 3px;
-  }
+/* Buttons never grow the design system's link underline (proovd.css
+   `a::after`), same as its own `.btn::after`. */
+.start::after {
+  content: none;
 }
 
-/* ── Laptop posture (≥1024px; 701–1023px is blocked as tablet). Two hard
-   guarantees at EVERY laptop size, small to large:
-
-     1. his face is never cropped — the photo is anchored right (see .bg), so
-        `cover` only ever eats the empty room on the left;
-     2. the type never reaches him — the headline column is capped at the
-        x-position where his silhouette begins, and the type shrinks with
-        that column so a long word can never spill onto him.
-
-   Under `cover` the photo's displayed width is max(100vw, 16/9 × height) —
-   wider than the viewport exactly when the viewport is narrower than 16:9,
-   which is the case that used to break. Anchored right, his silhouette
-   begins --subject-x of the way across that width, measured back from the
-   right edge.
-
-   --subject-x was MEASURED off the frame, not guessed: the texture edge of
-   his hair sits at ~0.47 and his lit face at ~0.57, so 0.46 keeps a margin
-   on the hair. Re-cut the clip or swap the still and this is the one number
-   to re-check. */
-@media (min-width: 1024px) {
-  .hero {
-    --subject-x: 0.46;
-    --photo-w: max(100vw, 177.78svh);
-    --subject-left: calc(100vw - var(--photo-w) * var(--subject-x));
-    /* mirrors .hero's own inline padding */
-    --gutter: clamp(1.25rem, 3.5vw, 3.5rem);
-    --clear: clamp(1rem, 2.5vw, 3rem); /* type never TOUCHES him either */
-    --text-col: calc(var(--subject-left) - var(--gutter) - var(--clear));
-  }
-
-  .headline {
-    /* Tighter than the 1.28 the base rule gives phones — the laptop headline
-       is display-scale, where that much leading reads as loose. Kept at 1.18
-       rather than going tighter because splitWords() masks each word in an
-       overflow:hidden box with a 0.18em descender allowance, and DNA §6.4
-       puts the floor for a masked reveal at 1.14. Below that the rise clips. */
-    line-height: 1.18;
-    max-width: min(12ch, var(--text-col));
-    /* Three governors, smallest wins:
-       · 6.2vw — the design's own proportion, and what applies normally;
-       · --text-col / 4.6 — /4.6 ≈ the longest word ("building") in em, so the
-         clear column governs the type rather than the type overflowing it;
-       · 12.5vh — short viewports. Without it a display headline plus the CTA
-         simply doesn't fit the fold on a short laptop window. Inert at every
-         normal aspect (at 1440x780 it computes 97px against 6.2vw's 89px). */
-    font-size: clamp(
-      2rem,
-      min(5.6vw, calc(var(--text-col) / 4.6), 12.5vh),
-      8.5rem
-    );
-  }
-
-  /* The vertical rhythm is width-derived by default, which on a SHORT window
-     spends more on padding than there is room for and pushes the CTA under
-     the fold — the one thing DNA §9 says must never happen. Cap each against
-     the viewport height; all three are inert at normal aspects. */
-  .hero {
-    padding-top: min(clamp(1.5rem, 4vw, 3rem), 6vh);
-    padding-bottom: min(clamp(4.5rem, 11vw, 10rem), 14vh);
-  }
-
-  .start {
-    margin-top: min(clamp(2.25rem, 4.5vw, 4rem), 7vh);
-  }
+.start:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
 }
 
-/* ── Phone posture: taller hero image (face top, keyboard bottom), text
-   block sits low over the keyboard. Sizes re-derived from phone width. */
-@media (max-width: 700px) {
-  /* Phones run the same sequence as desktop, on their own portrait clip
-     (CLIP.phone, 1080x1920): the intro snapshots ITS last frame into this
-     box, so the cut is pixel-exact here too and no still is fetched on the
-     happy path. Hero_mobile.webp is the fallback only — reduced motion,
-     Save-Data, refused autoplay, a dead file — which is why --hero-still
-     supplies it rather than a url() here.
-
-     new_hero_desktop.png is deliberately NOT used on phones: it is 16:9
-     landscape and 2.4 MB, so `cover` on a ~9:19.5 viewport would crop it to
-     a narrow strip of its own middle, at 25x the bytes, on the connection
-     least able to pay for them.
-
-     KEEP IN SYNC: HERO_ART and CLIP in components/intro-gate.tsx both mirror
-     this 700px breakpoint. */
-  /* No url() here either — --hero-still carries it, and intro-gate.tsx picks
-     the phone asset off this same 700px breakpoint. Phones always take the
-     still path (no snapshot: a 16:9 frame `cover`-cropped into a portrait
-     viewport is a narrow strip of its own middle), so the var is always set
-     by the time it matters. */
-  .bg {
-    background-position: center top;
-  }
-
-  .bg > [data-hero-frame] {
-    object-position: center top;
-  }
-
+/* ── Portrait (≤ 5:4): the tall photo, his head low and to the right, the
+   type stacked on the wall above him, top-anchored. Sizes from the phone
+   screenshot (393×698), where 1hu = 3.93px. */
+@media (max-aspect-ratio: 5 / 4) {
   .hero {
-    padding: clamp(1.25rem, 5vw, 2rem) clamp(1rem, 5vw, 1.75rem)
-      clamp(2.5rem, 10vw, 4rem);
+    --hu: min(1vw, 0.5625svh);
+    /* the same halo, re-sized for the phone headline (9.3hu) */
+    --type-shadow: 0 calc(0.56 * var(--s)) calc(12.4 * var(--s))
+      rgb(0 0 0 / 0.29);
+  }
+
+  .photo {
+    object-position: right bottom;
+  }
+
+  .content {
+    justify-content: flex-start;
+    padding: calc(12.38 * var(--hu)) 0 0 calc(4 * var(--hu));
   }
 
   .logo {
-    height: clamp(2.375rem, 9.5vw, 3.25rem);
-    margin-top: clamp(0.5rem, 2vw, 1rem);
+    width: calc(21.07 * var(--s));
   }
 
   .headline {
-    font-size: clamp(2.125rem, 11.5vw, 3.375rem);
-    margin-bottom: 0;
+    margin-top: calc(9.87 * var(--s));
+    font-size: calc(9.3 * var(--s));
+    line-height: 1.28; /* owner: a bit tighter than the screenshots' 1.394 */
   }
 
+  .sub {
+    margin-top: calc(3.1 * var(--s));
+    font-size: calc(5.05 * var(--s));
+  }
+
+  /* Figma: 314 × 55.12, radius 14, 3.79 stroke outside, 27.39px label —
+     the phone renders the frame at 0.533×. */
   .start {
-    font-size: clamp(1.0625rem, 4.5vw, 1.4rem);
-    margin-top: clamp(1.25rem, 5vw, 2rem);
-    margin-bottom: 0; /* group sits at the bottom, over the keyboard */
+    margin-top: calc(8.6 * var(--s));
+    width: calc(43.65 * var(--s));
+    height: calc(8.47 * var(--s));
+    border-width: calc(0.514 * var(--s));
+    border-radius: calc(1.9 * var(--s));
+    font-size: calc(3.7 * var(--s));
+  }
+}
+
+/* ── Entrance. components/loader.tsx arms the hero (data-armed) while it
+   covers the page and sets data-ready as it lifts. Opacity only until then —
+   a transform would skew the face check's measurements. With JS off the
+   hero is never armed, so nothing is ever hidden. */
+.hero[data-armed] .item {
+  opacity: 0;
+}
+
+.hero[data-ready] .item {
+  opacity: 1;
+  animation: rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.hero[data-ready] .item:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.hero[data-ready] .item:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.hero[data-ready] .item:nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(1.2 * var(--hu)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* :nth-child(n) matches every item; it only lifts this rule to the
+     delays' specificity so it wins on source order. */
+  .hero[data-ready] .item:nth-child(n) {
+    animation: none;
+  }
+}
+
+/* ── JS off: no loader to hand the photo over, so paint it here. */
+@media (scripting: none) {
+  .bg {
+    background: url("/assets/hero-desktop.webp") right top / cover no-repeat;
+  }
+}
+
+@media (scripting: none) and (max-aspect-ratio: 5 / 4) {
+  .bg {
+    background: url("/assets/hero-phone.webp") right bottom / cover no-repeat;
   }
 }

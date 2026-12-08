@@ -1,22 +1,21 @@
-import { CreatorsSection } from "@/components/creators-section";
-import { DaysSection } from "@/components/days-section";
-import { EvanSection } from "@/components/evan-section";
-import { FaqSection } from "@/components/faq-section";
-import { GuidesSection } from "@/components/guides-section";
+import { CustomerIntelligence } from "@/components/customer-intelligence/customer-intelligence";
+import { Faq } from "@/components/faq/faq";
+import { Footer } from "@/components/footer/footer";
+import { Guides } from "@/components/guides/guides";
 import { Hero } from "@/components/hero";
-import { HoverFX } from "@/components/hover-fx";
-import { IntroGate } from "@/components/intro-gate";
-import { Navbar } from "@/components/navbar";
-import { PricingSection } from "@/components/pricing-section";
-import { RiskSection } from "@/components/risk-section";
-import { TabletBlock } from "@/components/tablet-block";
-import { FAQS } from "@/lib/faqs";
+import { HowItWorks } from "@/components/how-it-works/how-it-works";
+import { Loader } from "@/components/loader";
+import { Nav } from "@/components/nav/nav";
+import { Pricing } from "@/components/pricing/pricing";
+import { Statement } from "@/components/statement/statement";
+import { Chapter } from "@/components/story/chapter";
+import { Story } from "@/components/story/story";
 import { JsonLd } from "@/lib/json-ld";
 import { siteConfig } from "@/lib/site-config";
 
-// One @graph: who Proovd is (Organization), the site (WebSite), and the real
-// Q&A on this page (FAQPage) — cross-linked by @id. Facts only; no SearchAction
-// (there is no site search) and no sameAs (no live profiles yet).
+// One @graph: who Proovd is (Organization) and the site (WebSite), cross-linked
+// by @id. Facts only; no SearchAction (there is no site search) and no sameAs
+// (no live profiles yet).
 const url = siteConfig.siteUrl;
 const structuredData = {
   "@context": "https://schema.org",
@@ -37,15 +36,6 @@ const structuredData = {
       description: siteConfig.description,
       publisher: { "@id": `${url}/#organization` },
     },
-    {
-      "@type": "FAQPage",
-      "@id": `${url}/#faq`,
-      mainEntity: FAQS.map((f) => ({
-        "@type": "Question",
-        name: f.q,
-        acceptedAnswer: { "@type": "Answer", text: f.a },
-      })),
-    },
   ],
 };
 
@@ -53,21 +43,36 @@ export default function Home() {
   return (
     <>
       <JsonLd schema={structuredData} />
-      {/* Covers everything below, including the intro gate, on tablets. */}
-      <TabletBlock />
-      <IntroGate />
+      {/* Covers the hero until every asset is in, then lifts. */}
+      <Loader />
+      <Nav />
+      {/* Chapters (components/story): each section plays its entrance when
+          it arrives and its exit when the next one does. */}
       <main>
-        <Hero />
-        <Navbar />
-        <EvanSection />
-        <CreatorsSection />
-        <RiskSection />
-        <DaysSection />
-        <GuidesSection />
-        <PricingSection />
-        <FaqSection />
-        <HoverFX />
+        <Chapter theme="photo">
+          <Hero />
+        </Chapter>
+        <Chapter theme="dark">
+          <Statement />
+        </Chapter>
+        <Chapter theme="light">
+          <HowItWorks />
+        </Chapter>
+        <Chapter theme="light">
+          <CustomerIntelligence />
+        </Chapter>
+        <Chapter theme="light">
+          <Guides />
+        </Chapter>
+        <Chapter theme="light">
+          <Pricing />
+        </Chapter>
+        <Chapter theme="light">
+          <Faq />
+        </Chapter>
       </main>
+      <Footer />
+      <Story />
     </>
   );
 }

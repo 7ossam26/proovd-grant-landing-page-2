@@ -103,8 +103,6 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   // Preload the brand font (Satoshi) so it never delays LCP. Uses the bundled
   // asset URL, not a hardcoded path, so it always matches the @font-face.
-  // First in the queue on purpose: the intro gate's tile LABELS are now the
-  // page's first contentful paint, and they are set in Satoshi.
   preload(satoshiVariable, {
     as: "font",
     type: "font/woff2",
@@ -114,73 +112,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {/* PRELOAD ORDER, since the intro changed what paints first.
-
-            1. The gate's tile texture. The first screen is the intro gate,
-               not the hero, and this 135 KB PNG is referenced from a CSS
-               Module — i.e. only discoverable AFTER the stylesheet parses, a
-               full round trip late on the very first paint. It goes first,
-               high. The href is percent-encoded because the filename has a
-               space; `url("/assets/btn texture.png")` in the CSS resolves to
-               the same URL, so this is one request, not two. Writing it the
-               other way would fetch the asset twice.
-
-            2. The hero background, still media-scoped — but the desktop
-               entry now points at new_hero_desktop.png (the frame the
-               stinger ends on) and NO LONGER carries fetchPriority="high".
-               Hero_desktop.webp is no longer referenced by the hero and is
-               deliberately no longer preloaded. The demotion is the point:
-               the 2.4 MB PNG is not needed until the cut ~2.4s in, whereas
-               the 1.6 MB clip must be buffered by ~1.3s, and at high
-               priority the two would fight for the same pipe at exactly the
-               wrong moment. It still starts immediately — a preload always
-               does — it just doesn't outrank the texture or the font. (The
-               browser may upgrade it anyway once layout finds the in-
-               viewport .bg div; the honest fix is a smaller file, see the
-               TODO in hero.module.css.) LCP-safe either way: LCP stops being
-               recorded at the first user input, which here is the tile press.
-
-            3. The phone hero keeps the high slot. Hero_mobile.webp is 96 KB
-               — it can starve nothing — and phones are the likeliest to skip
-               the clip entirely via Save-Data.
-
-            React 19 hoists these <link>s into <head>.
-
-            NO <link rel="preload" as="video">. A preload link can express
-            `media` but not Save-Data or prefers-reduced-motion, `as="video"`
-            support is uneven, and `as="fetch"` risks a double fetch.
-            intro-gate.tsx ships the <video> with preload="none" and flips it
-            to "auto" from its effect — the only approach that can respect
-            BOTH preferences, and it still gets the whole time a human spends
-            reading two buttons to buffer 1.6 MB. What that flip fills is the
-            element's own buffer, which is what the readyState check before
-            play() actually reads; a link preload would not. */}
-        {/* media-scoped: phones don't render the tile texture at all
-            (intro-gate.module.css strips .tile::before ≤700px), so they
-            must not spend 135 KB fetching it either. Change one, change
-            both. */}
-        <link
-          rel="preload"
-          as="image"
-          href="/assets/btn%20texture.png"
-          fetchPriority="high"
-          media="(min-width: 701px)"
-        />
-        {/* Desktop deliberately preloads NOTHING for the hero backdrop: on
-            the clip path it is the stinger's own last frame, snapshotted out
-            of the <video> into a <canvas> (intro-gate.tsx), so the 2.4 MB
-            still is never fetched at all. It is loaded lazily, and only on
-            the paths where no frame can exist. Phones still preload theirs —
-            they always take the still path, and at 96 KB it starves nothing. */}
-        {/* No hero backdrop is preloaded on EITHER posture any more. Both now
-            end their intro on a snapshot of their own clip's last frame
-            (intro-gate.tsx), so the stills are fallback-only — reduced
-            motion, Save-Data, refused autoplay, a dead file — and
-            intro-gate.tsx loads the right one lazily, the moment it knows a
-            frame will never exist. Preloading Hero_mobile.webp at high
-            priority actively hurt: 96 KB the happy path never paints,
-            outranking the clip that must buffer before the tiles finish
-            closing, on the connection least able to afford it. */}
+        {/* NO <link rel="preload" as="video"> for the crank clip. A preload
+            link can express `media` but not Save-Data or
+            prefers-reduced-motion, so components/loader.tsx ships the
+            <video> with no src at preload="none" and arms it from its effect
+            instead — the only approach that respects both preferences. */}
         {children}
         <Analytics />
       </body>

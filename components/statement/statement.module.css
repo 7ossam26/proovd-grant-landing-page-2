@@ -1,0 +1,114 @@
+/* Statement — from the owner's banner (2000px wide): deep green #001407,
+   the headline in mint #42ED98 across ~45% of the width in two lines, the
+   line under it near-white at ~1.4vw. Sizes are in vw so the two lines
+   break where the banner breaks them. */
+
+.statement {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: calc(var(--nav-h, 70px) + 4vh) 6vw 6vh;
+  background: #001407;
+  color: #f2fbf4;
+  font-family: Satoshi, Arial, sans-serif;
+  font-synthesis: none;
+  text-align: center;
+}
+
+.inner {
+  width: min(100%, 52vw);
+}
+
+.title {
+  margin: 0 auto;
+  color: #42ed98;
+  font-size: 4.08vw;
+  font-weight: 500;
+  line-height: 1.17;
+  letter-spacing: -0.012em;
+}
+
+.word {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+/* Each letter steps through the sequence (data-s, written on scroll):
+   0 nothing → 1 a solid mint block → 2 a mid-green block, letter pale →
+   3 a deep-green block, letter mint → 4 the letter itself. Unarmed (no JS,
+   reduced motion) every letter is simply text. */
+.ch {
+  color: #42ed98;
+}
+
+.statement[data-armed] .ch {
+  color: transparent;
+}
+
+.statement[data-armed] .ch[data-s="1"] {
+  background: #42ed98;
+}
+
+.statement[data-armed] .ch[data-s="2"] {
+  background: #17804c;
+  color: #d1ffbf;
+}
+
+.statement[data-armed] .ch[data-s="3"] {
+  background: #0b3b21;
+  color: #42ed98;
+}
+
+.statement[data-armed] .ch[data-s="4"] {
+  color: #42ed98;
+}
+
+.sub {
+  max-width: none;
+  margin: 2.55vw auto 0;
+  color: #f2fbf4;
+  font-size: 1.42vw;
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: -0.004em;
+  text-wrap: balance;
+}
+
+@media (max-width: 1100px) {
+  .inner {
+    width: min(100%, 76vw);
+  }
+
+  .title {
+    font-size: 6vw;
+  }
+
+  .sub {
+    margin-top: 3.4vw;
+    font-size: 2.2vw;
+  }
+}
+
+@media (max-width: 760px) {
+  .statement {
+    padding: calc(var(--nav-h, 60px) + 3vh) 6vw 5vh;
+  }
+
+  .inner {
+    width: 100%;
+  }
+
+  .title {
+    font-size: clamp(30px, 9.6vw, 56px);
+    line-height: 1.14;
+    text-wrap: balance;
+  }
+
+  .sub {
+    margin-top: clamp(20px, 6vw, 36px);
+    font-size: clamp(15px, 4.3vw, 21px);
+    line-height: 1.36;
+  }
+}

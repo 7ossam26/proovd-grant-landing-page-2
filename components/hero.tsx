@@ -1,183 +1,239 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { whenIntroDone } from "@/lib/intro";
-import { EASE, park, playFrom, splitWords, type WordSplit } from "@/lib/motion";
+import {
+  coverPlacement,
+  currentPosture,
+  HERO_PHOTOS,
+  PORTRAIT_QUERY,
+  subjectLeft,
+} from "@/lib/hero-photo";
 import { siteConfig } from "@/lib/site-config";
 import styles from "./hero.module.css";
 
-const MOTION = {
-  dur: { base: 0.35 },
-  dist: { enter: 16 },
-};
+/** Satoshi's font box vs its ink: a text rect from the DOM is the font's
+ *  ascent+descent box (1.01em + 0.24em), but the tallest glyphs only reach
+ *  0.76em above the baseline. Trimming the difference off the top keeps the
+ *  check honest about where the letters actually are. */
+const ASCENT_GAP_EM = 1.01 - 0.76;
+
+/** Smallest the type group may shrink to before the check gives up. */
+const MIN_FIT = 0.3;
+
+/** Rects of every word (not every line: a wrapped line's rect can carry the
+ *  trailing space, which would read as type reaching ~0.25em further right
+ *  than any letter does). */
+function wordRects(el: HTMLElement): DOMRect[] {
+  const out: DOMRect[] = [];
+  const range = document.createRange();
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = n.textContent ?? "";
+    for (const m of text.matchAll(/\S+/g)) {
+      const at = m.index ?? 0;
+      range.setStart(n, at);
+      range.setEnd(n, at + m[0].length);
+      for (const r of range.getClientRects()) out.push(r);
+    }
+  }
+  return out;
+}
 
 export function Hero() {
   const rootRef = useRef<HTMLElement>(null);
 
+  // ── THE FACE RULE: the type never goes onto him, at any screen size.
+  //
+  // CSS lays the type out 1:1 with the design (hero.module.css). This effect
+  // then checks the result against his measured silhouette
+  // (HERO_PHOTOS[…].edge, mapped through the same `cover` placement the
+  // photo gets) and, only if a word, the logo or the button would come
+  // within `clear` px of him — or leave the hero — shrinks the whole group
+  // uniformly via --fit until nothing does. At the design sizes it stays 1.
+  // The result is published as data-fit / data-clear for the e2e check.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const photo = root.querySelector<HTMLImageElement>("[data-hero-photo]");
+    const items = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-hero-item]"),
+    );
 
-    const headline = root.querySelector<HTMLElement>("[data-headline]");
-    const logo = root.querySelector<HTMLElement>("[data-hero-logo]");
-    const cta = root.querySelector<HTMLElement>("[data-cta]");
-    if (!headline) return;
-
-    let cancelled = false;
-    let fontTimer = 0;
-    const anims: Animation[] = [];
-    let split: WordSplit | null = null;
-
-    // Fail-open reset: back to plain CSS — visible, un-transformed.
-    const clearInline = (el: HTMLElement | null) => {
-      if (!el) return;
-      el.style.removeProperty("opacity");
-      el.style.removeProperty("visibility");
-      el.style.removeProperty("transform");
+    const rects = (): DOMRect[] => {
+      const out: DOMRect[] = [];
+      for (const el of items) {
+        if (el.dataset.heroItem === "text") {
+          const f = Number.parseFloat(getComputedStyle(el).fontSize) || 0;
+          for (const r of wordRects(el)) {
+            const trim = ASCENT_GAP_EM * f;
+            out.push(new DOMRect(r.x, r.y + trim, r.width, r.height - trim));
+          }
+        } else {
+          out.push(el.getBoundingClientRect());
+        }
+      }
+      return out;
     };
 
-    park(headline, { opacity: "0" });
-    if (logo) {
-      park(logo, {
-        opacity: "0",
-        transform: `translateY(-${MOTION.dist.enter}px)`,
-      });
-    }
-    if (cta) {
-      park(cta, {
-        opacity: "0",
-        transform: `translateY(${MOTION.dist.enter}px)`,
-      });
-    }
-
-    const reveal = () => {
-      if (cancelled) return;
-      try {
-        // One overlapping sequence, under a second total: logo drops in
-        // right away, masked words rip through, the button lands with the
-        // tail. Split reverted on complete (§6.4).
-        split = splitWords(headline);
-        // Un-park the headline so the mask spans show.
-        headline.style.removeProperty("opacity");
-        headline.style.removeProperty("visibility");
-        // Order: headline first (quick), then logo, then button — the
-        // 0.65/0.85 delays are the old timeline positions. The from-frames
-        // carry visibility:hidden so fill:"backwards" keeps both elements
-        // hidden AND inert through their delay (autoAlpha parity — CSS
-        // visibility flips to visible only once the tween starts rendering).
-        const wordAnims = split.words.map((word, i) =>
-          playFrom(
-            word,
-            { transform: "translateY(120%)" },
-            { duration: 0.45, delay: i * 0.04, ease: EASE.out4 },
-          ),
+    const collides = (): boolean => {
+      const box = root.getBoundingClientRect();
+      if (!box.width || !box.height) return false;
+      const profile = HERO_PHOTOS[currentPosture()];
+      const at = coverPlacement(profile, box.width, box.height);
+      // Breathing room kept between any letter and him: 0.5vw, never < 8px.
+      const clear = Math.max(8, window.innerWidth * 0.005);
+      for (const r of rects()) {
+        const top = r.top - box.top - clear;
+        const bottom = r.bottom - box.top + clear;
+        const right = r.right - box.left + clear;
+        if (top < 0 || bottom > box.height || right > box.width) return true;
+        const x = subjectLeft(
+          profile.edge,
+          (top - at.y) / at.h,
+          (bottom - at.y) / at.h,
         );
-        anims.push(...wordAnims);
-        Promise.all(wordAnims.map((a) => a.finished))
-          .then(() => {
-            split?.revert();
-            split = null;
-          })
-          .catch(() => {});
-        if (logo) {
-          anims.push(
-            playFrom(
-              logo,
-              {
-                opacity: 0,
-                visibility: "hidden",
-                transform: `translateY(-${MOTION.dist.enter}px)`,
-              },
-              { duration: MOTION.dur.base, delay: 0.65, ease: EASE.out3 },
-            ),
-          );
+        if (x < 1 && right > at.x + x * at.w) return true;
+      }
+      return false;
+    };
+
+    const setFit = (f: number) => root.style.setProperty("--fit", String(f));
+
+    // The photo is laid out from the very placement the check maps his
+    // silhouette through (cover + zoom + slide, lib/hero-photo.ts), so what
+    // is checked is exactly what is painted.
+    const placePhoto = () => {
+      if (!photo) return;
+      const box = root.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const at = coverPlacement(
+        HERO_PHOTOS[currentPosture()],
+        box.width,
+        box.height,
+      );
+      photo.style.left = `${at.x}px`;
+      photo.style.top = `${at.y}px`;
+      photo.style.width = `${at.w}px`;
+      photo.style.height = `${at.h}px`;
+    };
+
+    const fitType = () => {
+      try {
+        placePhoto();
+        setFit(1);
+        let best = 1;
+        if (collides()) {
+          let lo = MIN_FIT;
+          let hi = 1;
+          for (let i = 0; i < 9; i++) {
+            const mid = (lo + hi) / 2;
+            setFit(mid);
+            if (collides()) hi = mid;
+            else lo = mid;
+          }
+          best = lo;
+          setFit(best);
         }
-        if (cta) {
-          anims.push(
-            playFrom(
-              cta,
-              {
-                opacity: 0,
-                visibility: "hidden",
-                transform: `translateY(${MOTION.dist.enter}px)`,
-              },
-              { duration: MOTION.dur.base, delay: 0.85, ease: EASE.out3 },
-            ),
-          );
-        }
+        root.dataset.fit = best.toFixed(3);
+        root.dataset.clear = String(!collides());
       } catch {
-        // A failed motion layer must never leave hidden content (§6.6).
-        clearInline(headline);
-        clearInline(logo);
-        clearInline(cta);
+        // No layout engine (unit tests) — leave the design size in place.
+        setFit(1);
       }
     };
 
-    // Split only after Satoshi is ready — short backstop so the page never
-    // sits idle waiting on the font (word-grain masks don't need line
-    // measurement, so a late swap is harmless). The .catch matters and was a
-    // latent hole before this change: a REJECTED FontFaceSet would skip
-    // .then(reveal) and leave the headline parked at opacity 0 /
-    // visibility hidden forever (§6.6).
-    const fontsReady = Promise.race([
-      document.fonts.ready,
-      new Promise((resolve) => {
-        fontTimer = window.setTimeout(resolve, 600);
-      }),
-    ]).catch(() => {});
+    // Coalesce bursts (a drag-resize fires many) into one pass per frame. A
+    // background tab runs no frames, so there it falls back to a timer —
+    // the page must be laid out correctly before anyone switches to it.
+    let raf = 0;
+    let timer = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      if (document.hidden) timer = window.setTimeout(fitType, 0);
+      else raf = requestAnimationFrame(fitType);
+    };
 
-    // …and only once the intro gate has finished covering the screen. Until
-    // this landed the hero animated behind the opaque gate and was already
-    // over by the time anyone could see it. whenIntroDone() resolves on the
-    // stinger's last frame, on every one of the intro's failure paths, on
-    // Escape, and on a hard deadline inside lib/intro.ts — it cannot reject
-    // and it cannot hang, and if no <IntroGate /> is rendered at all it
-    // resolves on the spot rather than making the hero wait out a timer.
-    // Under reduced motion we never reach here: the effect returned above
-    // and the headline is plain, visible CSS.
-    Promise.all([fontsReady, whenIntroDone()]).then(reveal, reveal);
+    // Posture swap after load. The loader puts the first photo in; if the
+    // window then crosses 5:4 (rotation, resize) the other file is needed.
+    const mq = window.matchMedia(PORTRAIT_QUERY);
+    const onPosture = () => {
+      const posture = currentPosture();
+      if (photo?.getAttribute("src") && photo.dataset.posture !== posture) {
+        if (photo.src.startsWith("blob:")) URL.revokeObjectURL(photo.src);
+        photo.dataset.posture = posture;
+        photo.src = HERO_PHOTOS[posture].src;
+      }
+      schedule();
+    };
+
+    fitType();
+    mq.addEventListener?.("change", onPosture);
+    let ro: ResizeObserver | null = null;
+    try {
+      ro = new ResizeObserver(schedule);
+      ro.observe(root);
+    } catch {
+      window.addEventListener("resize", schedule);
+    }
+    // Satoshi changes every width — measure again once it is in.
+    document.fonts?.ready?.then(schedule, () => {});
 
     return () => {
-      cancelled = true;
-      if (fontTimer) clearTimeout(fontTimer);
-      for (const a of anims) a.cancel();
-      split?.revert();
-      split = null;
-      clearInline(headline);
-      clearInline(logo);
-      clearInline(cta);
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      mq.removeEventListener?.("change", onPosture);
+      ro?.disconnect();
+      window.removeEventListener("resize", schedule);
+      root.style.removeProperty("--fit");
     };
   }, []);
 
   return (
-    <section ref={rootRef} className={styles.hero} aria-label="Proovd">
-      {/* The hero backdrop. On the intro's clip path this receives a <canvas>
-          holding the stinger's own last frame (intro-gate.tsx), so the cut is
-          pixel-exact and no separate still is fetched at all. Otherwise
-          --hero-still supplies the image. See hero.module.css. */}
-      <div className={styles.bg} data-hero-bg aria-hidden="true" />
-      <img
-        className={styles.logo}
-        src="/assets/Proovd Logo.webp"
-        alt="Proovd"
-        width={909}
-        height={274}
-        decoding="async"
-        fetchPriority="high"
-        data-hero-logo
-      />
-      <h1 className={styles.headline} data-headline>
-        Don’t grow old building the wrong startup
-      </h1>
-      <a
-        href={siteConfig.founderUrl}
-        className={styles.start}
-        data-cta
-        data-hover="primary"
-      >
-        Start
-      </a>
+    <section
+      ref={rootRef}
+      className={styles.hero}
+      aria-label="Proovd"
+      data-hero
+    >
+      <div className={styles.bg} aria-hidden="true">
+        {/* No src on purpose: components/loader.tsx fetches the photo for
+            this posture with real byte progress and hands it over, so it is
+            downloaded once. With JS off, hero.module.css paints it as a
+            background instead. */}
+        <img className={styles.photo} alt="" data-hero-photo />
+      </div>
+      {/* fades (opacity only — see the layout pass) as the next section
+          arrives: components/story */}
+      <div className={styles.content} data-out="fade">
+        <img
+          className={`${styles.logo} ${styles.item}`}
+          src="/assets/proovd-logo.svg"
+          alt="Proovd"
+          width={497}
+          height={103}
+          data-hero-logo
+          data-hero-item="box"
+        />
+        <h1
+          className={`${styles.headline} ${styles.item}`}
+          data-hero-item="text"
+        >
+          {/* the owner's break (live site): "old" ends the first line */}
+          <span className={styles.hline}>Don’t grow old</span>{" "}
+          <span className={styles.hline}>finding your first user</span>
+        </h1>
+        <p className={`${styles.sub} ${styles.item}`} data-hero-item="text">
+          ...our affiliates market while you build
+        </p>
+        <a
+          className={`${styles.start} ${styles.item}`}
+          href={siteConfig.founderUrl}
+          data-hero-item="box"
+        >
+          Start
+        </a>
+      </div>
     </section>
   );
 }

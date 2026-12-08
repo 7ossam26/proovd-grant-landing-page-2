@@ -1,0 +1,329 @@
+/* Pricing — "Founder's Edition". Measured off the owner's screenshot, where
+   the card is 1389px wide in a 1950px viewport (71.2vw) and exactly 16:9 —
+   the shape of the sky image itself. Every length inside the card is in cqw
+   of that card (1cqw = 13.89px at the reference), so the composition scales
+   as one piece at any width. Phones (≤760px) stack it instead.
+
+   Effects from the owner's Figma: the top-right glow is a white
+   314×267.93 ellipse with a 276.23 layer blur (CSS blur radius = half the
+   Figma value); the panel is a 16% white fill with Figma's Glass effect
+   (light 45°/100%, refraction 100, depth 1.05, dispersion 100, frost 0).
+   CSS has no glass refraction/dispersion, so the panel approximates it: the
+   16% fill, no frost (no blur), and a light rim strongest on the top-left
+   edge where the 45° light lands. */
+
+.section {
+  --gap: clamp(24px, 5vh, 72px);
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  /* centred in the space under the navbar */
+  padding: calc(var(--nav-h, 0px) + var(--gap)) 0 var(--gap);
+  background: #fcfcfc;
+}
+
+.frame {
+  /* the reference proportion (71.2vw), kept inside the screen under the
+     navbar.
+     Tablets: never narrower than 760px (or 92vw) — at 71.2vw an 800px
+     screen set the fine print at 7px. Continuous: the floor hands over to
+     71.2vw at 1068px. */
+  width: min(
+    max(71.2vw, min(92vw, 760px)),
+    calc((100svh - var(--nav-h, 0px) - 2 * var(--gap)) * 16 / 9),
+    1800px
+  );
+  container-type: inline-size;
+}
+
+.card {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 2.45cqw;
+  background: #8ac8ff url("/pricing/sky.webp") center / cover no-repeat;
+  color: #fff;
+}
+
+.glow {
+  position: absolute;
+  left: 86.5cqw;
+  top: -2.16cqw;
+  width: 22.6cqw;
+  height: 19.3cqw;
+  border-radius: 50%;
+  background: #fff;
+  filter: blur(9.94cqw);
+  pointer-events: none;
+}
+
+.main {
+  position: absolute;
+  left: 5.25cqw;
+  top: 6.1cqw;
+  bottom: 0;
+  width: 40cqw;
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  margin: 0;
+  color: inherit;
+  font-size: 5.72cqw;
+  font-weight: 800; /* matched to the design's measured letter widths */
+  line-height: 1.3;
+}
+
+.line {
+  display: block;
+}
+
+.price {
+  margin: 3.56cqw 0 0;
+  max-width: none;
+  font-size: 4.6cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.now {
+  display: inline-block;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.was,
+.per {
+  font-size: 0.7em; /* 45px against the 64px price at the reference */
+  font-weight: 300;
+}
+
+.per {
+  font-size: 0.66em;
+}
+
+.was {
+  position: relative;
+  display: inline-block;
+  opacity: 0.85;
+  text-decoration: none;
+}
+
+/* the strike-through, drawn so it can be drawn on (pricing-motion.tsx) */
+.was::after {
+  content: "";
+  position: absolute;
+  left: -0.04em;
+  right: -0.04em;
+  top: 54%;
+  height: 0.06em;
+  background: currentColor;
+  transform: scaleX(var(--strike, 1));
+  transform-origin: 0 50%;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The logo's treatment: brand mint with the pale mint (#D1FFBF) outline
+   drawn outside the letters. */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  align-self: flex-start;
+  margin-top: 12.85cqw;
+  color: var(--brand);
+  font-size: 4cqw;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  -webkit-text-stroke: 0.18em #d1ffbf;
+  paint-order: stroke fill;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* proovd.css draws a scaled underline under every link (a::after) */
+.cta::after {
+  content: none;
+}
+
+.cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.arrow {
+  width: 1.05em;
+  height: auto;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cta:hover .arrow {
+  transform: translateX(0.12em);
+}
+
+/* two strokes: the pale outline under the mint, like the letters */
+.arrowRim {
+  stroke: #d1ffbf;
+  stroke-width: 17;
+}
+
+.arrowCore {
+  stroke: currentColor;
+  stroke-width: 8;
+}
+
+.fine {
+  margin: 1.4cqw 0 0;
+  max-width: none;
+  font-size: 1.3cqw;
+  font-weight: 400;
+  line-height: 1.3;
+  opacity: 0.9;
+}
+
+.panel {
+  position: absolute;
+  left: 49.2cqw;
+  top: 6.1cqw;
+  width: 46.4cqw;
+  height: 46.5cqw;
+  padding: 2cqw 2.4cqw 0 2.75cqw;
+  border-radius: 3.6cqw;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    inset 1.5px 1.5px 1px rgb(255 255 255 / 0.55),
+    inset -1px -1px 1px rgb(255 255 255 / 0.12);
+}
+
+.panelTitle {
+  margin: 0;
+  color: inherit;
+  font-size: 3.15cqw;
+  font-weight: 600; /* matched to the design's measured letter widths */
+  line-height: 1.2;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 3.95cqw;
+  margin: 2.77cqw 0 0;
+  padding: 0 0 0 2.35cqw;
+  list-style: none;
+  font-size: 2.01cqw;
+  font-weight: 500;
+  line-height: 1.46;
+}
+
+.list li {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta,
+  .cta .arrow {
+    transition: none;
+  }
+}
+
+/* ── Phones: the card stacks — title and price, the included list, then the
+   call to action — on the same sky, sized off the card's own width. */
+@media (max-width: 760px) {
+  .section {
+    /* the card starts under the navbar */
+    padding: calc(var(--nav-h, 60px) + 10px) 0 18px;
+  }
+
+  .frame {
+    width: calc(100vw - 32px);
+  }
+
+  .card {
+    aspect-ratio: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5.6cqw;
+    padding: 7.5cqw 6cqw 7cqw;
+    border-radius: 6cqw;
+  }
+
+  .glow {
+    left: 62cqw;
+    top: -6cqw;
+    width: 56cqw;
+    height: 48cqw;
+    filter: blur(24cqw);
+  }
+
+  .main,
+  .panel {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+  }
+
+  .main {
+    display: contents;
+  }
+
+  .title {
+    order: 1;
+    font-size: 11cqw;
+    line-height: 1.15;
+  }
+
+  .price {
+    order: 2;
+    margin-top: -3cqw;
+    font-size: 9cqw;
+  }
+
+  .panel {
+    order: 3;
+    padding: 6cqw 6cqw 7cqw;
+    border-radius: 6cqw;
+  }
+
+  .panelTitle {
+    font-size: 6.6cqw;
+  }
+
+  .list {
+    gap: 4.2cqw;
+    margin-top: 4.5cqw;
+    padding-left: 0;
+    font-size: 4.3cqw;
+    line-height: 1.4;
+  }
+
+  .cta {
+    order: 4;
+    margin-top: 0;
+    font-size: 8.6cqw;
+  }
+
+  .fine {
+    order: 5;
+    margin-top: -4cqw;
+    font-size: 3.1cqw;
+  }
+}

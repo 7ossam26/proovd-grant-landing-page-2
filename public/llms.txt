@@ -37,7 +37,5 @@
 
 ## Key links
 - Homepage: https://proovd.co/
-- Pricing: https://proovd.co/#pricing
-- Founder FAQ: https://proovd.co/#faq
 - Founder sign-in: https://app.proovd.co/login
 - Creator / affiliate sign-in: https://app.proovd.co/affiliate/login

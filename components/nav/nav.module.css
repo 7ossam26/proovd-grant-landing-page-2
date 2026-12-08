@@ -1,0 +1,278 @@
+/* Navbar — sizes from the owner's masthead (their Guides page): wordmark
+   clamp(88px, 8.5vw, 255px), links Satoshi 500 at clamp(13px, 1.002vw,
+   29px) in #012D10, 3.239vw apart, and the mint "Jump in" button.
+
+   Inactive (over the hero) nothing of it shows or takes a click. Active
+   (data-active, once the hero's wordmark has gone under it) the surface
+   slides down, the links drop in after it, and the wordmark flies in
+   (nav.tsx). Owner: the bar is the page's own white, #FCFCFC, solid,
+   with no separator line — except over the statement (the section after
+   the hero), where it takes that section's deep green (<html
+   data-nav-theme="dark">). */
+
+.bar {
+  --ink: #012d10;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 900;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.502vw 0 2.173vw;
+  color: var(--ink);
+  font-family: Satoshi, Arial, sans-serif;
+  font-synthesis: none;
+  pointer-events: none;
+  transition: color 0.35s ease;
+}
+
+.bar[data-active] {
+  pointer-events: auto;
+}
+
+.surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #fcfcfc;
+  transform: translateY(-101%);
+  transition:
+    transform 0.45s var(--ease),
+    background-color 0.35s ease;
+}
+
+.bar[data-active] .surface {
+  transform: none;
+  transition:
+    transform 0.6s var(--ease),
+    background-color 0.35s ease;
+}
+
+/* over the statement */
+:global(html[data-nav-theme="dark"]) .bar {
+  --ink: #f2fbf4;
+}
+
+:global(html[data-nav-theme="dark"]) .surface {
+  background: #001407;
+}
+
+/* the links and the menu toggle drop in just after the surface */
+.links,
+.toggle {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s var(--ease),
+    visibility 0s linear 0.3s;
+}
+
+.bar[data-active] .links,
+.bar[data-active] .toggle {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.45s ease 0.15s,
+    transform 0.6s var(--ease) 0.15s,
+    visibility 0s;
+}
+
+.home {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+/* proovd.css draws a scaled underline under every link (a::after) */
+.home::after,
+.link::after,
+.join::after,
+.menuLink::after,
+.menuJoin::after {
+  content: none;
+}
+
+.mark {
+  display: block;
+  width: clamp(88px, 8.5vw, 255px);
+  max-width: none;
+  height: auto;
+  visibility: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.home:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 6px;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 3.239vw;
+  font-size: clamp(13px, 1.002vw, 29px);
+  line-height: 1.15;
+  letter-spacing: -0.018em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.35s ease;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+
+.join {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(92px, 8.34vw, 235px);
+  height: clamp(28px, 2.2vw, 62px);
+  margin-left: -1.136vw;
+  border-radius: clamp(8px, 0.61vw, 16px);
+  color: #fff;
+  background: #41ed98;
+  font-size: clamp(11.5px, 0.9vw, 25px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.join:hover {
+  background: #30de89;
+}
+
+.join:active {
+  transform: scale(0.97);
+}
+
+.link:focus-visible,
+.join:focus-visible,
+.toggle:focus-visible,
+.menuLink:focus-visible,
+.menuJoin:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* ── Phones: a two-line toggle and a menu card (owner's design). */
+.toggle {
+  display: none;
+}
+
+.menu {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .bar {
+    padding: 0 3.45vw 0 3.65vw;
+  }
+
+  .mark {
+    width: clamp(72px, 21.6vw, 126px);
+  }
+
+  .links {
+    display: none;
+  }
+
+  .toggle {
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #41ed98;
+    cursor: pointer;
+  }
+
+  .toggle::before,
+  .toggle::after {
+    content: "";
+    width: clamp(24px, 6.55vw, 32px);
+    height: 3px;
+    background: currentColor;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .toggle[aria-expanded="true"]::before {
+    transform: translateY(3.5px) rotate(45deg);
+  }
+
+  .toggle[aria-expanded="true"]::after {
+    transform: translateY(-3.5px) rotate(-45deg);
+  }
+
+  .menu[data-open] {
+    position: absolute;
+    top: calc(100% - 4px);
+    right: 4.45vw;
+    min-width: 184px;
+    display: grid;
+    padding: 8px;
+    border: 1px solid #dce8df;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px #012d1014;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.018em;
+    transform-origin: 100% 0;
+    animation: drop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .menuLink,
+  .menuJoin {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 12px;
+    border-radius: 8px;
+    color: #012d10;
+    text-decoration: none;
+  }
+
+  .menuJoin {
+    justify-content: center;
+    margin-top: 4px;
+    color: #fff;
+    background: #41ed98;
+    font-weight: 700;
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-open] {
+    animation: none;
+  }
+}

@@ -1,0 +1,161 @@
+/* Customer intelligence — ported 1:1 from the owner's customer-intelligence.html.
+   Its stylesheet, minus the lab page around it (the Satoshi @font-face — the site
+   self-hosts it — the global resets, the spacers and the Replay button). The
+   generic hooks the engine creates (.nc, .mini, .tx, .sr-only) are scoped under
+   .ci so they can't leak into other sections. The crowd and its dots are drawn
+   on one canvas by a single GSAP timeline (engine.js); words, cards and charts
+   are DOM. */
+
+.ci {
+  position: relative;
+  width: 100%;
+  /* a full screen, the stage centred under the navbar (engine.js keeps the
+     stage short enough to fit) */
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  padding-top: var(--nav-h, 0px);
+  box-sizing: border-box;
+  background: #fcfcfc; /* owner: #FCFCFC (was #fafafa) */
+  color: #012d10;
+  -webkit-font-smoothing: antialiased;
+}
+.ci__frame {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.ci__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.ci__layer * {
+  position: absolute;
+}
+.ci__layer .flow,
+.ci__layer .flow *,
+.ci__layer b,
+.ci__layer span {
+  position: static;
+}
+.ci__front {
+  pointer-events: none;
+}
+.ci__canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.ci__head {
+  left: 0;
+  top: 0;
+  margin: 0;
+  color: #012d10;
+  text-align: center;
+}
+.ci__head .line {
+  display: block;
+  position: relative;
+  text-wrap: balance;
+}
+.ci__head .l1 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.ci__head .l2 {
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+.ci__head .w {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+.ci__head b {
+  font-weight: 700;
+}
+
+/* Notifications: one stack in the middle that flips faster than anyone could read it. */
+.ci .nc {
+  left: 0;
+  top: 0;
+  opacity: 0.001;
+  display: flex;
+  align-items: center;
+  background: #fcfcfc; /* owner: #FCFCFC (was #fafafa) */
+  box-shadow: inset 0 0 0 1.5px #e3e7e5;
+  color: #012d10;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  will-change: transform, opacity;
+  transform-origin: 50% 0%;
+}
+.ci__layer .nc > * {
+  position: static;
+}
+.ci .nc__av {
+  flex: none;
+  border-radius: 50%;
+  display: block;
+  max-width: none; /* proovd.css caps img at 100% */
+}
+.ci .nc__tx {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ci .nc.is-wrap .nc__tx {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ci .nc__tx b {
+  font-weight: 700;
+}
+.ci .nc__time {
+  flex: none;
+  color: #8c8c8c;
+  font-weight: 500;
+}
+
+/* Charts: each Backers Feedback screen, small, straight on the page. Each starts empty; its dots draw it first. */
+.ci .mini {
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+.ci .mini__in {
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.ci .tx {
+  white-space: nowrap;
+  line-height: 1;
+}
+.ci .tx.is-wrap {
+  white-space: normal;
+}
+
+.ci .sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Host-page guard (not in the original): proovd.css styles bare elements the
+   engine reuses — its <canvas>/<img> get max-width:100%, which would squeeze
+   the stage-sized canvas inside a narrower frame. */
+.ci canvas,
+.ci img {
+  max-width: none;
+}

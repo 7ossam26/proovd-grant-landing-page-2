@@ -1,0 +1,433 @@
+/* Founder FAQs — ported 1:1 from the owner's Founder FAQs.html. Its stylesheet with
+   every rule scoped under #faq (the original styled bare h1/.card/.b/.q… on its own
+   page), the Satoshi @font-face dropped (self-hosted by the site), the title selector
+   h1 → .ttl and the question headings h2 → h3 (see engine.js), and colour-scheme
+   forced light: the original also had a night palette, but the site has no dark
+   mode (design system §1). engine.js renders everything inside #faq-root. */
+
+#faq {
+  color-scheme: light;
+  --bg: light-dark(#fcfcfc, #0e0f10); /* owner: #FCFCFC (was #fafafa) */
+  --ink: light-dark(#111, #f2f2f2);
+  --quiet: light-dark(#8a8a8a, #8f8f8f);
+  --line: light-dark(#e6e6e6, #26282a);
+  --pick: light-dark(#e1e2e7, #25282c);
+  --hover: light-dark(#ececef, #1c1f22);
+  --mint: #41ed98;
+  --link: #41ed98;
+}
+#faq * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#faq {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px / 1.5 Satoshi,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+#faq .ttl {
+  position: relative;
+  margin: 0 0 28px;
+  font-size: clamp(36px, 7vw, 52px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+#faq .w {
+  white-space: nowrap;
+}
+#faq .caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 0.8em;
+  border-radius: 2px;
+  background: #3d8cec;
+  opacity: 0;
+  pointer-events: none;
+}
+#faq .cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+#faq .card {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 2px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#faq .card:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 8px;
+}
+#faq .ico {
+  flex: none;
+  display: block;
+  width: 26px;
+  height: 26px;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+#faq .ico svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#faq .card:hover .ico {
+  transform: translateY(-3px) rotate(-4deg);
+}
+#faq .ctx {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 14px;
+}
+#faq .ct {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+#faq .cl {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#faq .cl svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+#faq .card:hover .cl svg {
+  transform: translateX(2px);
+}
+#faq .qb {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 68px;
+  padding: 19px 2px;
+  font-size: 19.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  cursor: pointer;
+  border-radius: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+#faq .qb:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+#faq .chev {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--quiet);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#faq .qb[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+#faq .qlist:not(.all) [data-extra],
+#faq .faq:not(.all) [data-extra] {
+  display: none;
+}
+#faq .msgs {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#faq .b {
+  position: relative;
+  margin: 0;
+  width: fit-content;
+  max-width: min(78%, 420px);
+  padding: 0.42em 0.82em 0.48em;
+  text-wrap: balance;
+  color: #111;
+  font-size: 17.5px;
+  font-weight: 470;
+  line-height: 1.3;
+  letter-spacing: -0.003em;
+}
+#faq .b.me {
+  align-self: flex-end;
+  margin-right: 0.43em;
+  transform-origin: 100% 100%;
+}
+#faq .b.them {
+  align-self: flex-start;
+  margin-left: 0.43em;
+  transform-origin: 0 100%;
+}
+#faq .b > span {
+  position: relative;
+}
+#faq .b .bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+#faq .b.them .bg {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+#faq .typing {
+  position: absolute;
+  margin: 0;
+  padding: 0.55em 0.78em 0.55em 0.84em;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#faq .dots {
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  height: 1.1em;
+}
+#faq .dots i {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: #8b8e95;
+}
+#faq .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#faq .ts {
+  align-self: center;
+  margin: 0 0 4px;
+  color: var(--quiet);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+#faq .ts b {
+  font-weight: 700;
+}
+#faq .rc {
+  display: grid;
+  align-self: flex-end;
+  margin: -5px 0.6em 2px 0;
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 600;
+}
+#faq .rc span {
+  grid-area: 1 / 1;
+  text-align: right;
+}
+#faq .rc-d {
+  opacity: 0;
+}
+#faq .mobile {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: clamp(44px, 9vw, 96px) 20px 96px;
+}
+#faq .mobile .cards {
+  margin-top: 44px;
+}
+#faq .faq {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+#faq .q {
+  border-bottom: 1px solid var(--line);
+}
+#faq .q h3 {
+  margin: 0;
+  font: inherit;
+}
+#faq .a {
+  height: 0;
+  overflow: hidden;
+}
+#faq .a.open {
+  height: auto;
+}
+#faq .mobile .thread {
+  margin: 2px 0 22px;
+  padding: 6px 0 4px;
+}
+@media (max-width: 600px) {
+  #faq .qb {
+    font-size: 18.5px;
+    min-height: 64px;
+    padding: 18px 2px;
+  }
+  #faq .b {
+    max-width: min(82%, 380px);
+    font-size: 17px;
+  }
+  #faq .card {
+    padding: 2px 0;
+  }
+  #faq .cl {
+    font-size: 13.5px;
+  }
+  #faq .cl svg {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  #faq .lay {
+    display: grid;
+    grid-template-columns: 440px minmax(0, 1fr);
+    align-content: center;
+    gap: 64px;
+    max-width: 1480px;
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: 40px 48px;
+  }
+  #faq .side {
+    display: flex;
+    flex-direction: column;
+  }
+  #faq .ttl {
+    margin-bottom: 30px;
+    font-size: 46px;
+  }
+  #faq .qlist {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 -16px 56px;
+  }
+  #faq .hl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: 16px;
+    background: var(--pick);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #faq .qlist .qb {
+    position: relative;
+    z-index: 1;
+    min-height: 60px;
+    padding: 15px 16px;
+    border-radius: 16px;
+    font-size: 20px;
+    letter-spacing: -0.015em;
+    transition: background-color 0.15s;
+  }
+  #faq .qlist .qb:hover {
+    background: var(--hover);
+  }
+  #faq .qlist .qb[aria-current="true"],
+  #faq .qlist .qb[aria-current="true"]:hover {
+    background: transparent;
+  }
+  #faq .qlist .chev {
+    display: none;
+  }
+  #faq .cards {
+    gap: 32px;
+  }
+  #faq .stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    contain: size;
+  }
+  #faq .stage .thread {
+    display: none;
+    flex-direction: column;
+  }
+  #faq .stage .thread.on {
+    display: flex;
+  }
+  #faq .stage .msgs {
+    gap: 10px;
+    padding: 8px 0;
+  }
+  #faq .stage .b {
+    max-width: min(60%, 620px);
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #faq .chev,
+  #faq .qb,
+  #faq .ico,
+  #faq .cl svg {
+    transition: none;
+  }
+  #faq .card:hover .ico {
+    transform: none;
+  }
+}
+
+/* Host-page guards (not in the original): proovd.css gives bare h2/h3 a colour,
+   weight and margin, caps <p> at var(--measure) and draws a scaled underline
+   under every link (a::after). The original ran on a blank page. */
+#faq .ttl {
+  color: inherit;
+}
+#faq .q h3 {
+  color: inherit;
+}
+#faq .ts,
+#faq .rc {
+  max-width: none;
+}
+#faq .card::after {
+  content: none;
+}

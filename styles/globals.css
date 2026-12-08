@@ -12,46 +12,44 @@ body::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Edge */
 }
 
-/* Tablet / iPad: the page is covered by components/tablet-block.tsx, so hold
-   it still underneath — otherwise a scroll gesture on the cover drags the
-   hidden page along and the visitor lands mid-site when it is lifted.
-   KEEP IN SYNC with the queries in tablet-block.module.css. */
-@media (min-width: 701px) and (max-width: 1023px) {
-  body {
-    overflow: hidden;
+/* Page background: the owner wants every white background #FCFCFC.
+   proovd.css paints html/body var(--white) (#FAFAFA) and is never edited,
+   so it is overridden here (this sheet loads after it). */
+html,
+body {
+  background: #fcfcfc;
+}
+
+/* The navbar's height (components/nav). Sections that start under it pad
+   their content by it. */
+:root {
+  --nav-h: clamp(60px, 4.9vw, 124px);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --nav-h: 60px;
   }
 }
 
-@media (min-width: 701px) and (pointer: coarse) {
-  body {
-    overflow: hidden;
-  }
+/* Room between chapters (components/story): owner, "clean cut, more
+   space". */
+:root {
+  --chapter-gap: clamp(72px, 14vh, 200px);
 }
 
-@media (min-width: 701px) and (max-height: 599px) {
-  body {
-    overflow: hidden;
-  }
+/* Words that rise from their own baseline (components/story splitWords):
+   each word is clipped to its line, so it slides up out of nowhere. The
+   padding/negative margin pair grows the clip box past ascenders and
+   descenders without moving anything. */
+.rw {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: top;
+  padding: 0.08em 0 0.14em;
+  margin: -0.08em 0 -0.14em;
 }
 
-/* Kit hover recipes (bound by components/hover-fx.tsx, from proovd-motion.js).
-   Underline draw exactly as the kit builds it: a currentColor hairline
-   ::after scaled by --u, its origin flipped by --uo so it draws in from
-   the left and collapses out to the right. */
-[data-hover="underline"][data-hover] {
-  --u: 0;
-  --uo: left center;
-  position: relative;
-}
-
-[data-hover="underline"][data-hover]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -0.15em;
-  height: 0.0625rem; /* the kit's 1px hairline, in rem per the px rule */
-  background: currentColor;
-  transform: scaleX(var(--u));
-  transform-origin: var(--uo);
+.rwi {
+  display: inline-block;
 }

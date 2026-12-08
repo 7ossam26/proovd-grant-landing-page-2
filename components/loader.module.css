@@ -1,0 +1,64 @@
+/* The loading screen — a full-screen cover over the hero until every asset
+   is in. The navy field is the one section-local literal (hsl(231 100% 3%),
+   per spec ≈ #00020f). Nothing here animates except the lift: the count is
+   written by rAF in loader.tsx and the crank is a looping clip. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  background: hsl(231 100% 3%);
+  opacity: 1;
+  /* EXIT_MS in loader.tsx waits this out before display: none */
+  transition: opacity 0.45s ease;
+}
+
+.screen[data-phase="leaving"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.screen[data-phase="gone"] {
+  display: none;
+}
+
+/* JS off: nothing would ever lift the cover. */
+@media (scripting: none) {
+  .screen {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen {
+    transition: none;
+  }
+}
+
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1.25rem, 3.5vh, 2.25rem);
+}
+
+.crank {
+  /* a bit bigger on laptop (owner) — the vw term and ceiling only bite at
+     ≥1024px widths, so the phone floor stays where it was */
+  width: clamp(10rem, 30vw, 21rem);
+  /* the clip is square (672×672); declaring it stops the column jumping when the
+     metadata lands (a video's placeholder intrinsic size is 300×150) */
+  aspect-ratio: 1;
+  background-color: hsl(231 100% 3%); /* no black box before frame one */
+}
+
+.count {
+  color: var(--white); /* white on the navy (owner) */
+  font-weight: 800;
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.25rem);
+  font-variant-numeric: tabular-nums; /* the digits count without jiggling */
+  letter-spacing: 0.04em;
+}

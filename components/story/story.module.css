@@ -1,0 +1,28 @@
+/* Chapters — sections in plain flow, a clear gap between them (owner:
+   "clean cut, more space"). The hero runs straight into the statement. */
+
+.chapter {
+  position: relative;
+}
+
+.chapter + .chapter {
+  margin-top: var(--chapter-gap);
+}
+
+.chapter:first-child + .chapter {
+  margin-top: 0;
+}
+
+/* How it works only: the section holds still (sticky) for --hold while the
+   page's scroll moves its cards sideways. */
+.pin {
+  position: sticky;
+  /* How it works is a screen tall but never under 600px: on shorter
+     screens it holds by its bottom edge, so nothing is cut off */
+  top: min(0px, calc(100svh - 600px));
+}
+
+.run {
+  height: var(--hold, 0lvh);
+  pointer-events: none;
+}

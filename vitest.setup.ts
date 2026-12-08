@@ -1,11 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 
-// jsdom doesn't implement the browser APIs the interactive client components
-// touch on mount (matchMedia, the observers behind onceInView and the Evan
-// layout, document.fonts). Stub them so the full page renders in unit tests.
-// matchMedia reports prefers-reduced-motion = true so every reveal effect takes
-// its short-circuit path — components render static content, no motion runs.
+// jsdom doesn't implement the browser APIs client components commonly touch on
+// mount (matchMedia, ResizeObserver/IntersectionObserver, document.fonts).
+// Stub them so the full page renders in unit tests. matchMedia reports
+// prefers-reduced-motion = true so every motion effect takes its short-circuit
+// path — the loader lands straight on 100%, no motion runs.
 vi.stubGlobal("matchMedia", (query: string) => ({
   matches: query.includes("prefers-reduced-motion"),
   media: query,

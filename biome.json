@@ -17,7 +17,9 @@
       "!next-env.d.ts",
       "!docs",
       "!public",
-      "!styles"
+      "!styles",
+      "!components/customer-intelligence/engine.js",
+      "!components/faq/engine.js"
     ]
   },
   "formatter": {
@@ -43,5 +45,22 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "components/how-it-works/how-it-works.css",
+        "components/guides/guides.css",
+        "components/customer-intelligence/customer-intelligence.css",
+        "components/faq/faq.css"
+      ],
+      "linter": {
+        "rules": {
+          "style": { "noDescendingSpecificity": "off" },
+          "complexity": { "noImportantStyles": "off" },
+          "suspicious": { "noDuplicateProperties": "off" }
+        }
+      }
+    }
+  ]
 }

@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { siteConfig } from "../lib/site-config";
 
-test("landing page loads: 200, lang=en, title, single h1, <main>", async ({
+/** The loader lifts only once every asset is in; give a cold build room. */
+async function waitForHero(page: import("@playwright/test").Page) {
+  await expect(page.locator("[data-loader]")).toBeHidden({ timeout: 20_000 });
+  await expect(page.locator("[data-hero]")).toHaveAttribute("data-ready", "");
+}
+
+test("landing page loads: 200, lang=en, title, <main>, single h1", async ({
   page,
 }) => {
   const response = await page.goto("/");
@@ -11,6 +17,307 @@ test("landing page loads: 200, lang=en, title, single h1, <main>", async ({
   await expect(page).toHaveTitle(siteConfig.defaultTitle);
   await expect(page.locator("main")).toBeAttached();
   await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator("h1")).toHaveText(
+    "Don’t grow old finding your first user",
+  );
+});
+
+test("the loader reaches 100%, lifts, and hands the photo to the hero", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await waitForHero(page);
+  await expect(page.locator("[data-loader-count]")).toHaveText("100%");
+  // it waited for everything below the fold too: every section asset had
+  // arrived by the time it lifted
+  const missing = await page.evaluate(() => {
+    const want = [
+      "/ci/photo-1.webp",
+      "/ci/photo-5.webp",
+      "/guides/atlas.webp",
+      "/guides/cabinet.js",
+      "/pricing/sky.webp",
+      "/videos/hiw-1.avif",
+      "/videos/hiw-4.avif",
+    ];
+    const got = performance
+      .getEntriesByType("resource")
+      .filter((e) => (e as PerformanceResourceTiming).responseEnd > 0)
+      .map((e) => new URL(e.name).pathname);
+    return want.filter((w) => !got.includes(w));
+  });
+  expect(missing).toEqual([]);
+  const photo = page.locator("[data-hero-photo]");
+  await expect(photo).toHaveAttribute("src", /^blob:|\/assets\/hero-/);
+  expect(
+    await photo.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
+});
+
+// "The text never goes onto his face, at any screen size": hero.tsx checks
+// every word, the logo and the button against his measured silhouette and
+// publishes the verdict as data-clear.
+const SIZES = [
+  [320, 568],
+  [375, 553],
+  [390, 844],
+  [430, 932],
+  [844, 390],
+  [768, 1024],
+  [1024, 768],
+  [1000, 1000],
+  [1250, 1000],
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1080],
+  [1920, 600],
+] as const;
+
+for (const [width, height] of SIZES) {
+  test(`type stays off his face at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await waitForHero(page);
+    await expect(page.locator("[data-hero]")).toHaveAttribute(
+      "data-clear",
+      "true",
+    );
+  });
+}
+
+/**
+ * Scroll to a section's chapter. For How it works (the one pinned
+ * chapter), `at` picks a point in its sideways travel: 0 = first card,
+ * 1 = last card.
+ */
+async function scrollToChapter(
+  page: import("@playwright/test").Page,
+  selector: string,
+  at = 0,
+) {
+  await page.evaluate(
+    ([sel, f]) => {
+      const el = document.querySelector(sel as string);
+      const chapter = el?.closest<HTMLElement>("[data-chapter]");
+      if (!chapter) throw new Error(`no chapter for ${sel}`);
+      const sheet = el?.closest<HTMLElement>("[data-sheet]");
+      const top = chapter.getBoundingClientRect().top + window.scrollY;
+      if (!sheet) {
+        window.scrollTo(0, top);
+        return;
+      }
+      const stick = Math.max(0, sheet.offsetHeight - window.innerHeight);
+      const hold = chapter.offsetHeight - sheet.offsetHeight;
+      window.scrollTo(0, top + stick + hold * (f as number));
+    },
+    [selector, at] as const,
+  );
+}
+
+test("the navbar stays away over the hero and arrives once you scroll past", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await waitForHero(page);
+  const nav = page.locator("[data-nav]");
+  await expect(nav).not.toHaveAttribute("data-active", /.*/);
+  await expect(
+    page.locator("[data-nav] nav").getByRole("link", { name: "Jump in" }),
+  ).toBeHidden();
+  await expect(page.locator("[data-hero-logo]")).toBeVisible();
+  await expect(page.locator("[data-nav-logo]")).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight * 0.45));
+  await expect(nav).toHaveAttribute("data-active", "");
+  await expect(page.locator("[data-nav-logo]")).toBeVisible();
+  await expect(
+    page.locator("[data-nav] nav").getByRole("link", { name: "Jump in" }),
+  ).toBeVisible();
+
+  await scrollToChapter(page, "#statement");
+  await expect(page.locator("html")).toHaveAttribute("data-nav-theme", "dark");
+  await scrollToChapter(page, "#how-it-works");
+  await expect(page.locator("html")).toHaveAttribute("data-nav-theme", "light");
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(nav).not.toHaveAttribute("data-active", /.*/);
+});
+
+test("each section plays its entrance when it arrives", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await waitForHero(page);
+
+  // Statement: the reveal plays by itself; every letter lands as text, and
+  // the line under it rises into place.
+  await scrollToChapter(page, "#statement");
+  await expect
+    .poll(() =>
+      page
+        .locator("#statement [data-ch]")
+        .evaluateAll((ls) => ls.every((l) => l.getAttribute("data-s") === "4")),
+    )
+    .toBe(true);
+  await expect
+    .poll(() =>
+      page
+        .locator("#statement p .rwi")
+        .last()
+        .evaluate((w) => getComputedStyle(w).transform),
+    )
+    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+
+  // How it works: the cards slide in and the first one plays; it is a
+  // carousel again — ←/→ (like a drag) move it to the last card.
+  await scrollToChapter(page, "#how-it-works");
+  await expect
+    .poll(() =>
+      page
+        .locator("#how-it-works .hiw-card")
+        .first()
+        .locator("video")
+        .first()
+        .evaluate((v: HTMLVideoElement) => v.currentTime),
+    )
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      page
+        .locator("#how-it-works .hiw-card")
+        .last()
+        .evaluate((c) => getComputedStyle(c).opacity),
+    )
+    .toBe("1");
+  await page.locator("#how-it-works .hiw__viewport").focus();
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(450);
+  }
+  await expect(
+    page.locator("#how-it-works .hiw-card").nth(3),
+  ).not.toHaveAttribute("aria-hidden", /.*/);
+
+  // Customer intelligence: once its middle is on screen the story plays and
+  // the page holds — scrolling down waits — until it has reached its
+  // headline and charts; then the page scrolls again. No "Sample data".
+  await page.evaluate(() => {
+    const f = document.getElementById("ci-frame");
+    if (f)
+      window.scrollBy(
+        0,
+        f.getBoundingClientRect().top +
+          f.offsetHeight / 2 -
+          window.innerHeight / 2,
+      );
+  });
+  await expect
+    .poll(() =>
+      page
+        .locator("#ci .nc")
+        .evaluateAll((cs) =>
+          cs.some((c) => Number(getComputedStyle(c).opacity) > 0.5),
+        ),
+    )
+    .toBe(true);
+  await page.waitForTimeout(700); // let it ease the scene to the middle
+  const held = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(700, 450);
+  await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(400);
+  expect(
+    Math.abs((await page.evaluate(() => window.scrollY)) - held),
+  ).toBeLessThan(4);
+  await expect(page.locator("#ci-title")).toContainText(
+    "Proovd comes with customer intelligence",
+  );
+  await expect(page.locator("#ci-title")).toContainText(
+    "because a lot happens during your campaign",
+  );
+  await expect
+    .poll(
+      () =>
+        page
+          .locator("#ci-title .w")
+          .last()
+          .evaluate((w) => getComputedStyle(w).opacity),
+      { timeout: 15_000 },
+    )
+    .toBe("1");
+  await expect(page.locator("#ci")).not.toContainText("Sample data");
+  await page.waitForTimeout(2500); // the charts finish; the hold lets go
+  await page.mouse.wheel(0, 400);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(held + 100);
+
+  // Guides: the words, then the cabinet rises into place; every drawer is
+  // on screen.
+  await scrollToChapter(page, "#guides");
+  await expect(page.locator("#cabinet-art")).toHaveAttribute("data-ready", "");
+  await expect(page.locator("html")).not.toHaveAttribute(
+    "data-cabinet-entry",
+    /.*/,
+  );
+  await expect
+    .poll(
+      () =>
+        page
+          .locator(".gd-cabinet")
+          .evaluate((f) => Number(getComputedStyle(f).opacity)),
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThan(0.99);
+  await page.waitForTimeout(700);
+  const offscreen = await page.locator(".drawer-target").evaluateAll(
+    (bs) =>
+      bs.filter((b) => {
+        const r = b.getBoundingClientRect();
+        return (
+          r.left < 0 ||
+          r.top < 0 ||
+          r.right > window.innerWidth ||
+          r.bottom > window.innerHeight
+        );
+      }).length,
+  );
+  expect(offscreen).toBe(0);
+
+  // Pricing: the card opens out with the scroll, then fills: the title
+  // rises, and the CTA (to the founder form) arrives.
+  await scrollToChapter(page, "#pricing");
+  await expect
+    .poll(() =>
+      page
+        .locator("#pricing [data-pm='card']")
+        .evaluate((c) => getComputedStyle(c).clipPath),
+    )
+    .toMatch(/^inset\(0(px|%)?( 0(px|%)?)*( round|\))/);
+  await expect(page.locator("#pricing-title")).toBeVisible();
+  const cta = page
+    .locator("#pricing")
+    .getByRole("link", { name: /Start Campaign/ });
+  await expect(cta).toHaveAttribute("href", siteConfig.founderUrl);
+  await expect
+    .poll(() => cta.evaluate((a) => getComputedStyle(a).opacity))
+    .toBe("1");
+
+  // FAQ: the headline types out and the first thread plays.
+  await scrollToChapter(page, "#faq");
+  await expect(page.locator("#faq .ttl")).toHaveAttribute(
+    "aria-label",
+    "Quick questions",
+  );
+  await expect(
+    page.locator("#faq .stage .thread.on .b.me").first(),
+  ).toBeVisible();
+
+  // The footer at the very end.
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(page.locator("[data-footer]")).toBeInViewport();
 });
 
 test("emits SEO metadata and structured data in the production HTML", async ({
@@ -33,5 +340,4 @@ test("emits SEO metadata and structured data in the production HTML", async ({
   const types = graph.map((n: { "@type": string }) => n["@type"]);
   expect(types).toContain("Organization");
   expect(types).toContain("WebSite");
-  expect(types).toContain("FAQPage");
 });
