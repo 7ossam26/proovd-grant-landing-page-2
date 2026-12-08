@@ -320,6 +320,25 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
   await expect(page.locator("[data-footer]")).toBeInViewport();
 });
 
+test("/test holds the loader at 90% and never opens the page", async ({
+  page,
+}) => {
+  await page.goto("/test");
+  const count = page.locator("[data-loader-count]");
+  await expect(count).toHaveText("90%", { timeout: 20_000 });
+  await page.waitForTimeout(3000);
+  await expect(count).toHaveText("90%");
+  await expect(page.locator("[data-loader]")).toBeVisible();
+  await expect(page.locator("[data-hero]")).not.toHaveAttribute(
+    "data-ready",
+    /.*/,
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+});
+
 test("emits SEO metadata and structured data in the production HTML", async ({
   page,
 }) => {

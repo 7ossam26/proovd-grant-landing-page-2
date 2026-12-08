@@ -79,7 +79,12 @@ function canPlayMp4() {
   }
 }
 
-export function Loader() {
+/**
+ * `holdAt` (the /test page): the count follows real progress up to that
+ * percentage and stops there; the cover never lifts and the page behind
+ * doesn't scroll — the loader on its own, for looking at.
+ */
+export function Loader({ holdAt }: { holdAt?: number } = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const crankRef = useRef<HTMLVideoElement>(null);
   // Written straight to textContent by the rAF loop — 60 state updates a
@@ -93,6 +98,10 @@ export function Loader() {
     const photo = document.querySelector<HTMLImageElement>("[data-hero-photo]");
     const logo = document.querySelector<HTMLImageElement>("[data-hero-logo]");
     const reduced = prefersReducedMotion();
+    const hold =
+      holdAt == null ? null : Math.max(0, Math.min(99, Math.round(holdAt)));
+    const html = document.documentElement;
+    if (hold != null) html.style.overflow = "hidden";
 
     let alive = true;
     let raf = 0;
@@ -376,18 +385,23 @@ export function Loader() {
         } else if (now - movedAt > STALL_MS) {
           for (const it of items) it.done = 1; // stalled — stop waiting
         }
-        const target = progress() * 100;
+        const target = Math.min(progress() * 100, hold ?? 100);
         shown = reduced
           ? target
           : shown + (target - shown) * (1 - Math.exp(-(now - last) / EASE_MS));
         last = now;
+        if (hold != null && shown >= hold - 0.5) {
+          if (count) count.textContent = `${hold}%`;
+          return; // held: the cover stays up for good
+        }
         if (allIn() && shown >= 99.5) {
           if (count) count.textContent = "100%";
           later(reduced ? 0 : HOLD_MS, lift);
           return;
         }
         // floor: it may only read 100% once everything is in
-        if (count) count.textContent = `${Math.min(99, Math.floor(shown))}%`;
+        if (count)
+          count.textContent = `${Math.min(hold ?? 99, Math.floor(shown))}%`;
         next();
       };
       // A background tab runs no animation frames, so there the loop falls
@@ -422,6 +436,7 @@ export function Loader() {
       window.clearTimeout(tick);
       document.removeEventListener("visibilitychange", onVisibility);
       for (const id of timers) window.clearTimeout(id);
+      if (hold != null) html.style.removeProperty("overflow");
       try {
         crank?.pause();
       } catch {
@@ -432,7 +447,7 @@ export function Loader() {
         hero?.removeAttribute("data-armed");
       }
     };
-  }, []);
+  }, [holdAt]);
 
   return (
     <div
