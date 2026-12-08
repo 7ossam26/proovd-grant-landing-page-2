@@ -131,6 +131,8 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
     };
     const abort = new AbortController();
     const items: Item[] = [];
+    /** How it works' clips, downloaded here, by their URL (see below). */
+    const clipBlobs = new Map<string, string>();
     const item = (weight: number): Item => {
       const it = { weight, done: 0 };
       items.push(it);
@@ -153,6 +155,16 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
       cancelAnimationFrame(raf);
       window.clearTimeout(tick);
       if (count) count.textContent = "100%";
+      // How it works' clips play from what the loader already downloaded
+      // (a src on the <video> takes precedence over its <source>s)
+      for (const [src, url] of clipBlobs) {
+        for (const source of document.querySelectorAll<HTMLSourceElement>(
+          `video source[src="${src}"]`,
+        )) {
+          const video = source.parentElement as HTMLVideoElement | null;
+          if (video && !video.getAttribute("src")) video.src = url;
+        }
+      }
       hero?.setAttribute("data-ready", "");
       (window as Window & { __proovdLoaded?: boolean }).__proovdLoaded = true;
       window.dispatchEvent(new Event(PAGE_LOADED));
@@ -355,14 +367,14 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
       };
       // Save-Data: the clips stream when their card plays, not up front
       const lessData = wantsLessData();
-      const below: { src: string; bytes: number }[] = [];
+      const below: { src: string; bytes: number; clip?: boolean }[] = [];
       for (const step of STEPS) {
         for (const c of step.clips) {
           // the source the <video> itself will pick: the first it can play
           const s =
             c.sources.find((x) => playable(x.type)) ??
             c.sources[c.sources.length - 1];
-          if (!lessData) below.push({ src: s.src, bytes: 170_000 });
+          if (!lessData) below.push({ src: s.src, bytes: 170_000, clip: true });
           below.push({ src: c.poster, bytes: 13_000 });
         }
       }
@@ -400,12 +412,25 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
               return;
             }
             const reader = res.body.getReader();
+            const chunks: Uint8Array[] = [];
             let got = 0;
             for (;;) {
               const { done, value } = await reader.read();
               if (done) break;
+              if (a.clip) chunks.push(value);
               got += value.byteLength;
               it.done = Math.min(0.99, got / total);
+            }
+            // A clip is kept in memory and handed to its <video> as a blob
+            // when the cover lifts: an iPhone plays video through its own
+            // media stack, which doesn't reuse this download from the HTTP
+            // cache — the clips started downloading again after the lift.
+            if (a.clip && alive) {
+              const type = res.headers.get("content-type") || "video/mp4";
+              clipBlobs.set(
+                a.src,
+                URL.createObjectURL(new Blob(chunks as BlobPart[], { type })),
+              );
             }
             it.done = 1;
           } catch {
