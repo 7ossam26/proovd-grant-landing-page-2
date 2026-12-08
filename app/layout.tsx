@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
 import { Analytics } from "@/components/analytics";
+import { EARLY_SCRIPT } from "@/lib/early";
 import { siteConfig } from "@/lib/site-config";
 // Imported for its emitted (hashed) URL so the preload below targets the exact
 // same asset the @font-face in proovd.css resolves to — one request, no waste.
@@ -111,12 +112,18 @@ export default function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        {/* Starts the loader's crank clip and hero photo the moment the HTML
+            arrives (lib/early.ts) — not a <link rel="preload">, which can't
+            express Save-Data or prefers-reduced-motion; the script checks
+            both, as the loader does. Waiting for hydration left the crank
+            behind every below-the-fold download, and it never showed. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script built from constants in lib/early.ts
+          dangerouslySetInnerHTML={{ __html: EARLY_SCRIPT }}
+        />
+      </head>
       <body>
-        {/* NO <link rel="preload" as="video"> for the crank clip. A preload
-            link can express `media` but not Save-Data or
-            prefers-reduced-motion, so components/loader.tsx ships the
-            <video> with no src at preload="none" and arms it from its effect
-            instead — the only approach that respects both preferences. */}
         {children}
         <Analytics />
       </body>

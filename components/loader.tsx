@@ -2,6 +2,13 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { STEPS } from "@/components/how-it-works/data";
+import {
+  CRANK_SRC,
+  CRANK_STILL_SRC,
+  PAGE_LOADED,
+  takeEarlyCrank,
+  takeEarlyPhoto,
+} from "@/lib/early";
 import { currentPosture, HERO_PHOTOS } from "@/lib/hero-photo";
 import styles from "./loader.module.css";
 
@@ -15,7 +22,9 @@ import styles from "./loader.module.css";
  *   · the hero photo for this posture — fetched here with a streamed body,
  *     so its share moves byte by byte, then handed to the hero's <img> as a
  *     blob URL (downloaded once) and decoded before the count can finish;
- *   · the crank clip itself — its share follows the browser's buffer;
+ *   · the crank clip itself — streamed the same way, then played from a
+ *     blob URL; on a phone that refuses to play video (iOS Low Power Mode)
+ *     the same loop shows as an animated image instead of nothing;
  *   · Satoshi, and the logo — done/not done;
  *   · the window `load` event — a gate for everything else in the document;
  *   · and everything below the fold (owner: "the loader only finishes when
@@ -27,6 +36,11 @@ import styles from "./loader.module.css";
  * The number on screen eases toward that figure, never passes it, and only
  * reads 100% once every item is in.
  *
+ * What is on screen comes first: the crank and the hero photo start from an
+ * inline script in <head> (lib/early.ts) as the HTML arrives, and the
+ * below-the-fold downloads wait until those two are in (or 2.5s), so they
+ * never crowd the crank out — they used to, and it never showed.
+ *
  * Nothing can hold it forever: every item also completes on its own failure
  * path, and if progress stops moving for STALL_MS the cover lifts anyway (a
  * dead connection, an engine that never reports a buffer). That is a stall
@@ -37,7 +51,7 @@ import styles from "./loader.module.css";
  *  file is replaced (`ls -l public/assets styles/fonts`). */
 // 672×672 H.264 re-encode of the owner's 960×960 clip (768 KB → 82 KB): the
 // clip never shows wider than 336 CSS px, i.e. 672 device px at 2×.
-const CRANK = { src: "/assets/crank-load.mp4", bytes: 81_866 };
+const CRANK = { src: CRANK_SRC, bytes: 81_866 };
 const FONT_BYTES = 42_588; // styles/fonts/Satoshi-Variable.woff2
 const LOGO_BYTES = 17_683; // public/assets/proovd-logo.svg
 const DOC_BYTES = 1_000; // the window `load` gate — a token share
@@ -46,6 +60,7 @@ const STALL_MS = 10_000; // no progress at all for this long → lift anyway
 const EASE_MS = 140; // time constant of the count's chase
 const HOLD_MS = 200; // beat at 100% before lifting
 const EXIT_MS = 450; // the cover's fade — matches loader.module.css
+const FIRST_MS = 2_500; // below-the-fold waits at most this for the crank/photo
 
 type Phase = "loading" | "leaving" | "gone";
 type Item = { weight: number; done: number };
@@ -87,12 +102,14 @@ function canPlayMp4() {
 export function Loader({ holdAt }: { holdAt?: number } = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const crankRef = useRef<HTMLVideoElement>(null);
+  const stillRef = useRef<HTMLImageElement>(null);
   // Written straight to textContent by the rAF loop — 60 state updates a
   // second through React would be renders for nothing.
   const countRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     const crank = crankRef.current;
+    const still = stillRef.current;
     const count = countRef.current;
     const hero = document.querySelector<HTMLElement>("[data-hero]");
     const photo = document.querySelector<HTMLImageElement>("[data-hero-photo]");
@@ -137,6 +154,8 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
       window.clearTimeout(tick);
       if (count) count.textContent = "100%";
       hero?.setAttribute("data-ready", "");
+      (window as Window & { __proovdLoaded?: boolean }).__proovdLoaded = true;
+      window.dispatchEvent(new Event(PAGE_LOADED));
       if (reduced) {
         setPhase("gone");
       } else {
@@ -163,9 +182,15 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
         // half-drawn photo on the frame the cover lifts.
         if (typeof photo.decode === "function") await photo.decode();
       };
-      (async () => {
+      const photoIn = (async () => {
         try {
-          const res = await fetch(profile.src, { signal: abort.signal });
+          let res = await (takeEarlyPhoto() ??
+            fetch(profile.src, { signal: abort.signal }));
+          // the head script guessed the posture from the same query; a
+          // window that changed shape since gets the right file
+          if (!res.url.endsWith(profile.src)) {
+            res = await fetch(profile.src, { signal: abort.signal });
+          }
           if (!res.ok || !res.body) throw new Error(`photo ${res.status}`);
           const total =
             Number(res.headers.get("content-length")) || profile.bytes;
@@ -195,10 +220,13 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
       });
 
       // ── 2. The crank clip — the loader's own animation, still an asset.
+      // Streamed like the photo (the head script started it), then played
+      // from a blob URL — 82 KB, fully in hand before it plays, so it loops
+      // without a stall. A phone that refuses to play video (iOS Low Power
+      // Mode refuses all of it, muted or not) gets the same loop as an
+      // animated image rather than an empty space.
       const crankItem = item(CRANK.bytes);
-      const crankDone = () => {
-        crankItem.done = 1;
-      };
+      let crankIn: Promise<unknown> = Promise.resolve();
       if (
         !reduced &&
         crank &&
@@ -208,39 +236,69 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
       ) {
         crank.defaultMuted = true;
         crank.muted = true;
-        crank.addEventListener("canplaythrough", crankDone, { once: true });
-        crank.addEventListener(
-          "error",
-          () => {
-            hideCrank();
-            crankDone();
-          },
-          { once: true },
-        );
-        // The element ships with no src at preload="none", so not one byte
-        // is fetched until this client has decided to play it.
-        crank.src = CRANK.src;
-        crank.preload = "auto";
-        crank.load();
-        Promise.resolve(crank.play()).catch(() => {
-          hideCrank(); // autoplay refused (iOS Low Power Mode, policy)
-          crankDone();
-        });
+        const showStill = () => {
+          if (!alive) return;
+          hideCrank();
+          if (still && !still.getAttribute("src")) {
+            still.fetchPriority = "high";
+            still.src = CRANK_STILL_SRC;
+            still.hidden = false;
+          }
+        };
+        crank.addEventListener("error", showStill, { once: true });
+        const start = (src: string) => {
+          if (!alive) return;
+          crank.src = src;
+          crank.preload = "auto";
+          crank.load();
+          Promise.resolve(crank.play()).catch((e: unknown) => {
+            // an AbortError is our own pause (unmount), not a refusal
+            if ((e as Error | undefined)?.name !== "AbortError") showStill();
+          });
+        };
+        const fromHead = takeEarlyCrank();
+        crankIn = (async () => {
+          // the head script (lib/early.ts) usually has it playing already
+          if (fromHead && (await fromHead.catch(() => false))) {
+            crankItem.done = 1;
+            return;
+          }
+          try {
+            const res = await fetch(CRANK.src, {
+              signal: abort.signal,
+              priority: "high",
+            } as RequestInit);
+            if (!res.ok || !res.body) throw new Error(`crank ${res.status}`);
+            const total =
+              Number(res.headers.get("content-length")) || CRANK.bytes;
+            crankItem.weight = total;
+            const reader = res.body.getReader();
+            const chunks: Uint8Array[] = [];
+            let got = 0;
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              chunks.push(value);
+              got += value.byteLength;
+              crankItem.done = Math.min(0.99, got / total);
+            }
+            start(
+              URL.createObjectURL(
+                new Blob(chunks as BlobPart[], { type: "video/mp4" }),
+              ),
+            );
+          } catch {
+            // streaming unavailable or failed: let the element fetch it
+            start(CRANK.src);
+          }
+          crankItem.done = 1;
+        })();
       } else {
         // Not shown at all — it isn't part of this page load.
         hideCrank();
         crankItem.weight = 0;
-        crankDone();
+        crankItem.done = 1;
       }
-      const crankBuffered = () => {
-        if (!crank || crankItem.done >= 1) return;
-        const d = crank.duration;
-        const b = crank.buffered;
-        if (Number.isFinite(d) && d > 0 && b?.length) {
-          const f = Math.min(0.99, b.end(b.length - 1) / d);
-          if (f > crankItem.done) crankItem.done = f;
-        }
-      };
 
       // ── 3. Satoshi, in every weight the hero sets.
       const fontItem = item(FONT_BYTES);
@@ -318,9 +376,17 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
         { src: "/guides/seed.webp", bytes: 22_598 },
         { src: "/pricing/sky.webp", bytes: 10_356 },
       );
+      // Registered now (so the count's total is right from the start), but
+      // fetched only once what is on screen is in — or after FIRST_MS.
+      const firstIn = Promise.race([
+        Promise.all([crankIn, photoIn]),
+        new Promise((r) => window.setTimeout(r, FIRST_MS)),
+      ]);
       for (const a of below) {
         const it = item(a.bytes);
         (async () => {
+          await firstIn;
+          if (!alive) return;
           try {
             const res = await fetch(a.src, {
               signal: abort.signal,
@@ -356,7 +422,7 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
         const ok = () => {
           it.done = 1;
         };
-        load().then(ok, ok);
+        firstIn.then(load).then(ok, ok);
       }
 
       // ── The count.
@@ -377,7 +443,6 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
       let movedAt = last;
       const step = (now: number) => {
         if (!alive || lifted) return;
-        crankBuffered();
         const p = progress();
         if (p > best + 1e-4) {
           best = p;
@@ -477,6 +542,16 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
           loop
           disablePictureInPicture
           tabIndex={-1}
+          // the head script (lib/early.ts) may have set its src already
+          suppressHydrationWarning
+        />
+        {/* the same loop as an animated image, only if video is refused */}
+        <img
+          ref={stillRef}
+          className={styles.crank}
+          alt=""
+          hidden
+          suppressHydrationWarning
         />
         <span ref={countRef} className={styles.count} data-loader-count="">
           0%

@@ -37,6 +37,7 @@ import {
   type CueInDetail,
   type CueOutDetail,
 } from "@/components/story/story";
+import { PAGE_LOADED, pageLoaded } from "@/lib/early";
 import { ClipStack, type ClipStackHandle } from "./clip-stack";
 import { STEPS, type Step } from "./data";
 import { Pills, type PillsHandle } from "./pills";
@@ -605,10 +606,16 @@ export function HowItWorks({
       gsap.ticker.add(tick);
       pills.current?.measure();
       paint(true);
-      activateCard(0);
+      // The clips start loading once the loader has lifted — they are in
+      // the cache by then (it prefetched them), and before it they only
+      // took bandwidth from what the loader shows.
+      const begin = () => activateCard(s.index);
+      if (pageLoaded()) begin();
+      else window.addEventListener(PAGE_LOADED, begin, { once: true });
 
       return () => {
         phone.removeEventListener?.("change", onPhoneChange);
+        window.removeEventListener(PAGE_LOADED, begin);
         viewport.removeEventListener(CUE_IN, onIn);
         viewport.removeEventListener(CUE_OUT, onOut);
         viewport.removeEventListener("pointerdown", onDown);
@@ -684,7 +691,10 @@ export function HowItWorks({
                     stacks.current[k] = h;
                   }}
                   clips={step.clips}
-                  initialPreload={k <= 1 ? "auto" : "metadata"}
+                  // nothing until the loader is done (activateCard sets
+                  // it): from the HTML, these clips competed with the
+                  // loader's own crank and starved it
+                  initialPreload="none"
                   videoFormat={videoFormat}
                   voice={step.voice}
                   onFinished={() => api.current.onCardFinished?.(k)}

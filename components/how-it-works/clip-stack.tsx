@@ -438,7 +438,7 @@ export function ClipStack({
 }: {
   clips: Clip[];
   onFinished?: () => void;
-  initialPreload?: "auto" | "metadata";
+  initialPreload?: "auto" | "metadata" | "none";
   videoFormat?: string;
   voice?: Voice;
   ref?: Ref<ClipStackHandle>;
