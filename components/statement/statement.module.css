@@ -5,7 +5,14 @@
    band is ~26vw tall on desktop). Sizes are in vw so the lines break where
    the banner breaks them. */
 
+/* The section is the slot; the band is what drops into it from behind
+   the hero (statement.tsx moves it — the hero's chapter is stacked above
+   this one, so while it waits it is hidden under the hero's bottom edge). */
 .statement {
+  position: relative;
+}
+
+.band {
   position: relative;
   display: grid;
   place-items: center;
@@ -15,6 +22,7 @@
   font-family: Satoshi, Arial, sans-serif;
   font-synthesis: none;
   text-align: center;
+  will-change: transform;
 }
 
 .inner {
@@ -93,7 +101,7 @@
 }
 
 @media (max-width: 760px) {
-  .statement {
+  .band {
     padding: clamp(52px, 15vw, 72px) 6vw;
   }
 

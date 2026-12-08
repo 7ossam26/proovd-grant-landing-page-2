@@ -44,7 +44,7 @@ export function Faq() {
 
   return (
     <section id="faq" ref={hostRef} aria-label="Founder FAQs">
-      <div id="faq-root" ref={rootRef} data-anchor data-out />
+      <div id="faq-root" ref={rootRef} data-out />
     </section>
   );
 }

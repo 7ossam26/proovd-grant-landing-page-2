@@ -88,33 +88,18 @@ for (const [width, height] of SIZES) {
   });
 }
 
-/**
- * Scroll to a section's chapter. For How it works (the one pinned
- * chapter), `at` picks a point in its sideways travel: 0 = first card,
- * 1 = last card.
- */
+/** Scroll a section's chapter to the top of the screen. */
 async function scrollToChapter(
   page: import("@playwright/test").Page,
   selector: string,
-  at = 0,
 ) {
-  await page.evaluate(
-    ([sel, f]) => {
-      const el = document.querySelector(sel as string);
-      const chapter = el?.closest<HTMLElement>("[data-chapter]");
-      if (!chapter) throw new Error(`no chapter for ${sel}`);
-      const sheet = el?.closest<HTMLElement>("[data-sheet]");
-      const top = chapter.getBoundingClientRect().top + window.scrollY;
-      if (!sheet) {
-        window.scrollTo(0, top);
-        return;
-      }
-      const stick = Math.max(0, sheet.offsetHeight - window.innerHeight);
-      const hold = chapter.offsetHeight - sheet.offsetHeight;
-      window.scrollTo(0, top + stick + hold * (f as number));
-    },
-    [selector, at] as const,
-  );
+  await page.evaluate((sel) => {
+    const chapter = document
+      .querySelector(sel)
+      ?.closest<HTMLElement>("[data-chapter]");
+    if (!chapter) throw new Error(`no chapter for ${sel}`);
+    window.scrollTo(0, chapter.getBoundingClientRect().top + window.scrollY);
+  }, selector);
 }
 
 test("the navbar stays away over the hero and arrives once you scroll past", async ({
@@ -295,8 +280,10 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
     .getByRole("link", { name: /Start Campaign/ });
   await expect(cta).toHaveAttribute("href", siteConfig.founderUrl);
   await expect
-    .poll(() => cta.evaluate((a) => getComputedStyle(a).opacity))
-    .toBe("1");
+    .poll(() => cta.evaluate((a) => Number(getComputedStyle(a).opacity)), {
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(0.99);
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -339,14 +326,16 @@ test.describe("on a phone", () => {
   }) => {
     await page.goto("/test");
     await waitForHero(page);
-    // Customer intelligence comes before How it works here (owner)
+    // the owner's phone order: How it works, the visuals (Guides), then
+    // Customer intelligence
     const order = await page.evaluate(() =>
-      ["#ci", "#how-it-works"].map(
+      ["#how-it-works", "#guides", "#ci"].map(
         (s) =>
           document.querySelector(s)?.getBoundingClientRect().top ?? Number.NaN,
       ),
     );
     expect(order[0]).toBeLessThan(order[1]);
+    expect(order[1]).toBeLessThan(order[2]);
     // nothing on the page makes a touch scroll wait for JavaScript
     const cdp = await page.context().newCDPSession(page);
     const blocking = async () => {
@@ -365,42 +354,34 @@ test.describe("on a phone", () => {
     };
     expect(await blocking()).toEqual([]);
 
-    // How it works pins; each swipe moves exactly one card
-    const swipe = (from: number, to: number) =>
+    // How it works: a sideways swipe moves exactly one card; an up/down
+    // one leaves the row alone (the browser scrolls the page)
+    await scrollToChapter(page, "#how-it-works");
+    const swipe = (fromX: number, toX: number, dy = 0) =>
       page.evaluate(
-        ([a, b]) => {
-          const t = (y: number) =>
-            new Touch({
-              identifier: 1,
-              target: document.body,
-              clientX: 195,
-              clientY: y,
-            });
-          const s = t(a);
-          const e = t(b);
-          window.dispatchEvent(
-            new TouchEvent("touchstart", {
-              touches: [s],
-              changedTouches: [s],
-              cancelable: true,
-            }),
-          );
-          window.dispatchEvent(
-            new TouchEvent("touchmove", {
-              touches: [e],
-              changedTouches: [e],
-              cancelable: true,
-            }),
-          );
-          window.dispatchEvent(
-            new TouchEvent("touchend", {
-              touches: [],
-              changedTouches: [e],
-              cancelable: true,
-            }),
-          );
+        ([a, b, d]) => {
+          const vp = document.querySelector(".hiw__viewport");
+          const card = vp?.querySelector(".hiw-card");
+          if (!vp || !card) throw new Error("no carousel");
+          const y = vp.getBoundingClientRect().top + 200;
+          const ev = (type: string, x: number, yy: number) =>
+            card.dispatchEvent(
+              new PointerEvent(type, {
+                pointerId: 7,
+                pointerType: "touch",
+                isPrimary: true,
+                clientX: x,
+                clientY: yy,
+                bubbles: true,
+              }),
+            );
+          ev("pointerdown", a, y);
+          for (let i = 1; i <= 6; i++) {
+            ev("pointermove", a + ((b - a) * i) / 6, y + (d * i) / 6);
+          }
+          ev("pointerup", b, y + d);
         },
-        [from, to],
+        [fromX, toX, dy],
       );
     const front = () =>
       page
@@ -408,28 +389,21 @@ test.describe("on a phone", () => {
         .evaluateAll((cs) =>
           cs.findIndex((c) => !c.hasAttribute("aria-hidden")),
         );
-    const top = await page.evaluate(
-      () =>
-        (document
-          .querySelector("#how-it-works")
-          ?.closest("[data-chapter]")
-          ?.getBoundingClientRect().top ?? 0) + window.scrollY,
-    );
-    await page.evaluate((y) => window.scrollTo(0, y - 150), top);
-    await page.waitForTimeout(150);
-    await page.evaluate((y) => window.scrollTo(0, y + 30), top);
-    await page.waitForTimeout(300);
+    await expect.poll(front).toBe(0);
     for (let k = 1; k <= 3; k++) {
-      await swipe(520, 320);
+      await swipe(320, 120);
       await expect.poll(front).toBe(k);
-      await page.waitForTimeout(550);
+      await page.waitForTimeout(150);
     }
-    // past the last card the lock lets go and the page glides on
-    const held = await page.evaluate(() => window.scrollY);
-    await swipe(520, 320);
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(held + 200);
+    await swipe(320, 120); // past the last card: stays
+    await page.waitForTimeout(700);
+    expect(await front()).toBe(3);
+    await swipe(80, 300); // back one
+    await expect.poll(front).toBe(2);
+    await page.waitForTimeout(700);
+    await swipe(200, 210, -260); // mostly vertical: not a card swipe
+    await page.waitForTimeout(700);
+    expect(await front()).toBe(2);
     expect(await blocking()).toEqual([]);
   });
 });

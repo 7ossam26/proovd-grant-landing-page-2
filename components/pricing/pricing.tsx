@@ -6,9 +6,12 @@ import { PricingMotion } from "./pricing-motion";
  * Pricing — "Founder's Edition", from the owner's design (screenshot of the
  * live card + their Figma effects). One 16:9 sky card: title, price and the
  * Start Campaign link on the left; a glass "What's included" panel on the
- * right; a soft white glow in the top-right corner. Its entrance is
- * pricing-motion.tsx: the card opens out with the scroll, then everything
- * flows into it. Without it everything simply shows.
+ * right; a soft white glow in the top-right corner. Its entrance: the card
+ * grows in with the scroll (pricing-motion.tsx), and every piece of it
+ * comes in on its own as it is on screen (components/story cues), in the
+ * order the eye reads a price — the title, the price (pricing-motion.tsx
+ * plays that one), the panel and its items, the Start Campaign link, the
+ * fine print, then the glow blooms. Without JS everything simply shows.
  */
 
 const INCLUDED = [
@@ -26,16 +29,22 @@ export function Pricing() {
       className={styles.section}
       aria-labelledby="pricing-title"
     >
-      <div className={styles.frame} data-anchor>
+      <div className={styles.frame}>
         <div className={styles.card} data-pm="card">
           {/* Figma: a white 314×267.93 ellipse, layer blur 276.23 */}
-          <span className={styles.glow} aria-hidden="true" data-pm="glow" />
+          <span
+            className={styles.glow}
+            aria-hidden="true"
+            data-rise="bloom"
+            data-rank="3"
+            data-after="0.3"
+          />
           <div className={styles.main}>
-            <h2 id="pricing-title" className={styles.title} data-pm="title">
+            <h2 id="pricing-title" className={styles.title} data-words>
               <span className={styles.line}>Founder’s</span>{" "}
               <span className={styles.line}>Edition</span>
             </h2>
-            <p className={styles.price}>
+            <p className={styles.price} data-pm="price" data-cue>
               <span className={styles.now} data-pm="now">
                 $35
               </span>{" "}
@@ -50,6 +59,7 @@ export function Pricing() {
               className={styles.cta}
               href={siteConfig.founderUrl}
               data-pm="cta"
+              data-rise="from-left"
             >
               Start Campaign
               <svg
@@ -67,17 +77,17 @@ export function Pricing() {
                 />
               </svg>
             </a>
-            <p className={styles.fine} data-pm="fine">
+            <p className={styles.fine} data-rise="fade">
               All Proovd Acceptable Use and Privacy Policies Apply
             </p>
           </div>
-          <div className={styles.panel} data-pm="panel">
-            <h3 className={styles.panelTitle} data-pm="panel-title">
+          <div className={styles.panel} data-rise="from-right">
+            <h3 className={styles.panelTitle} data-words>
               What’s included
             </h3>
             <ul className={styles.list}>
               {INCLUDED.map((item) => (
-                <li key={item} data-pm="item">
+                <li key={item} data-words>
                   {item}
                 </li>
               ))}

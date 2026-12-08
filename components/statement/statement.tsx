@@ -4,22 +4,36 @@
  * The statement after the hero — "Get your first users without upfront
  * marketing spend." on deep green, from the owner's banner.
  *
- * Digital letter reveal, in greens only (owner: "only with green"): when
- * the section arrives, the words arrive one by one; every letter steps
- * through a short digital sequence — a solid mint block, a mid-green block
- * with the letter knocked out pale, a deep-green block with the letter in
- * mint — and lands as plain mint text, while its word drops into place.
- * It plays on its own clock (owner: nothing animates on scroll); the line
- * underneath then rises word by word (components/story, data-words). When
- * the next section arrives the reveal runs backwards, fast — the words
- * break back into blocks and go.
+ * Its entrance, in the order the owner described it: as the hero scrolls
+ * up, the green band drops down from behind it (the hero's chapter sits
+ * above this one, so the band waits tucked under the hero's bottom edge);
+ * as it lands, the headline plays its digital letter reveal, in greens
+ * only (owner: "only with green") — the words arrive one by one, every
+ * letter stepping through a solid mint block, a mid-green block with the
+ * letter knocked out pale, a deep-green block with the letter in mint, and
+ * landing as plain mint text while its word drops into place; then the line
+ * underneath rises word by word. All on its own clock (owner: nothing
+ * animates *with* the scroll).
  *
- * Without JavaScript or with reduced motion the text simply shows.
+ * As it scrolls away the reveal runs backwards, fast, and the line drops
+ * out; back toward the hero, the band slides back up under it, ready to
+ * drop again. It is a cue (components/story): the section is the slot the
+ * band drops into, and is what gets watched.
+ *
+ * Without JavaScript or with reduced motion the band and text simply show.
  */
 
 import gsap from "gsap";
 import { Fragment, useEffect, useRef } from "react";
-import { CHAPTER_IN, CHAPTER_OUT } from "@/components/story/story";
+import {
+  CUE_IN,
+  CUE_OUT,
+  type CueInDetail,
+  type CueOutDetail,
+  riseWords,
+  sinkWords,
+  splitWords,
+} from "@/components/story/story";
 import styles from "./statement.module.css";
 
 const HEAD = "Get your first users without upfront marketing spend.";
@@ -37,6 +51,9 @@ const DROP = 3; // the word's fall
 /** Seconds per word-beat when it plays in, and for the whole exit. */
 const BEAT = 0.065;
 const EXIT = 0.3;
+/** The band's drop from behind the hero; the reveal starts as it lands. */
+const DROP_S = 0.8;
+const REVEAL_AT = 0.32;
 
 const words = HEAD.split(" ");
 
@@ -47,7 +64,10 @@ export function Statement() {
     const root = rootRef.current;
     if (!root) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const chapter = root.closest<HTMLElement>("[data-chapter]") ?? root;
+    const band = root.querySelector<HTMLElement>("[data-band]");
+    const sub = root.querySelector<HTMLElement>("[data-sub]");
+    if (!band || !sub) return;
+    const subWords = splitWords(sub);
 
     const wordEls = [...root.querySelectorAll<HTMLElement>("[data-word]")];
     const letters = wordEls.map((w) => [
@@ -92,26 +112,72 @@ export function Statement() {
     root.setAttribute("data-armed", "");
     const state = { p: 0 };
     render(0);
-    let tween: gsap.core.Tween | null = null;
-    const play = (to: number, duration: number) => {
-      tween?.kill();
-      tween = gsap.to(state, {
-        p: to,
-        duration,
-        ease: "none",
-        onUpdate: () => render(state.p),
-      });
+    // waiting: tucked up under the hero, text not there yet
+    gsap.set(band, { yPercent: -100 });
+    gsap.set(subWords, { yPercent: 115 });
+
+    let tl: gsap.core.Timeline | null = null;
+    const onIn = (e: Event) => {
+      const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+      tl?.kill();
+      tl = gsap.timeline({ delay });
+      let at = 0;
+      if ((gsap.getProperty(band, "yPercent") as number) < -0.5) {
+        tl.fromTo(
+          band,
+          { yPercent: gsap.getProperty(band, "yPercent") as number },
+          { yPercent: 0, duration: DROP_S, ease: "expo.out" },
+          0,
+        );
+        at = REVEAL_AT;
+      }
+      const reveal = (1 - state.p) * total * BEAT;
+      tl.to(
+        state,
+        {
+          p: 1,
+          duration: reveal,
+          ease: "none",
+          onUpdate: () => render(state.p),
+        },
+        at,
+      );
+      // the line under it rises as the headline lands
+      riseWords(tl, subWords, at + reveal * 0.6, from === "above" ? -115 : 115);
     };
-    const onIn = () => play(1, (1 - state.p) * total * BEAT);
-    const onOut = () => play(0, EXIT * state.p);
-    chapter.addEventListener(CHAPTER_IN, onIn);
-    chapter.addEventListener(CHAPTER_OUT, onOut);
+    const onOut = (e: Event) => {
+      const { to } = (e as CustomEvent<CueOutDetail>).detail;
+      tl?.kill();
+      tl = gsap.timeline();
+      tl.to(
+        state,
+        {
+          p: 0,
+          duration: EXIT * state.p,
+          ease: "none",
+          onUpdate: () => render(state.p),
+        },
+        0,
+      );
+      tl.add(sinkWords(subWords, to === "above" ? -115 : 115), 0);
+      // back toward the hero: the band slides up under it again
+      if (to === "below") {
+        tl.to(
+          band,
+          { yPercent: -100, duration: 0.5, ease: "power3.inOut" },
+          0.05,
+        );
+      }
+    };
+    root.addEventListener(CUE_IN, onIn);
+    root.addEventListener(CUE_OUT, onOut);
 
     return () => {
-      tween?.kill();
-      chapter.removeEventListener(CHAPTER_IN, onIn);
-      chapter.removeEventListener(CHAPTER_OUT, onOut);
+      tl?.kill();
+      root.removeEventListener(CUE_IN, onIn);
+      root.removeEventListener(CUE_OUT, onOut);
       root.removeAttribute("data-armed");
+      gsap.set([band, ...subWords], { clearProps: "transform" });
       for (const w of wordEls) {
         w.style.removeProperty("transform");
         w.style.removeProperty("opacity");
@@ -126,32 +192,30 @@ export function Statement() {
       id="statement"
       className={styles.statement}
       aria-labelledby="statement-title"
+      data-cue
+      data-line="0.97"
     >
-      <div className={styles.inner}>
-        <h2
-          id="statement-title"
-          className={styles.title}
-          aria-label={HEAD}
-          data-anchor
-        >
-          {words.map((word, w) => (
-            <Fragment key={word}>
-              {w > 0 && " "}
-              <span className={styles.word} data-word aria-hidden="true">
-                {[...word].map((ch, j) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: letters of a fixed word
-                  <span key={j} className={styles.ch} data-ch>
-                    {ch}
-                  </span>
-                ))}
-              </span>
-            </Fragment>
-          ))}
-        </h2>
-        {/* rises as the headline lands — the eye drops to it next */}
-        <p className={styles.sub} data-words data-delay="0.35">
-          {SUB}
-        </p>
+      <div className={styles.band} data-band>
+        <div className={styles.inner}>
+          <h2 id="statement-title" className={styles.title} aria-label={HEAD}>
+            {words.map((word, w) => (
+              <Fragment key={word}>
+                {w > 0 && " "}
+                <span className={styles.word} data-word aria-hidden="true">
+                  {[...word].map((ch, j) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: letters of a fixed word
+                    <span key={j} className={styles.ch} data-ch>
+                      {ch}
+                    </span>
+                  ))}
+                </span>
+              </Fragment>
+            ))}
+          </h2>
+          <p className={styles.sub} data-sub>
+            {SUB}
+          </p>
+        </div>
       </div>
     </section>
   );

@@ -13,13 +13,17 @@
  * hidden tab, and via the play/pause button. The card in front scales its
  * panel up from 0.92 and fades its content in, continuously with the drag.
  *
- * Its arrival (components/story, "chapter:in"): the cards slide in from the
- * right one after another — the row comes to you. The card text itself
- * stays still (owner). Its exit: the row slips away to the left.
+ * Its arrival (a cue, components/story): the cards rise up into place one
+ * after another (owner: "the cards from how it works animate up"), then the
+ * controls under them. The card text itself doesn't animate on its own
+ * (owner). As it scrolls away the cards lift out; coming back they drop in.
  *
  * Phones (owner: "scroll horizontally … smooth … not all the cards with one
- * swipe"): the section pins and each swipe moves exactly one card — see the
- * lock below. The drag is off there; cards loop instead of auto-advancing.
+ * swipe", then: "it literally doesn't scroll"): the row follows the finger
+ * sideways and each swipe moves exactly one card. The page itself is never
+ * held — vertical scrolling stays the browser's own (touch-action: pan-y on
+ * the viewport), and the swipe listens with passive pointer events on the
+ * viewport only. Cards loop there instead of auto-advancing.
  */
 
 import { useGSAP } from "@gsap/react";
@@ -27,7 +31,12 @@ import gsap from "gsap";
 import type { Draggable as DraggableT } from "gsap/Draggable";
 import type { InertiaPlugin as InertiaT } from "gsap/InertiaPlugin";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { CHAPTER_IN, CHAPTER_OUT } from "@/components/story/story";
+import {
+  CUE_IN,
+  CUE_OUT,
+  type CueInDetail,
+  type CueOutDetail,
+} from "@/components/story/story";
 import { ClipStack, type ClipStackHandle } from "./clip-stack";
 import { STEPS, type Step } from "./data";
 import { Pills, type PillsHandle } from "./pills";
@@ -49,6 +58,10 @@ const smoothRange = (a: number, b: number, v: number) => {
 const REST_SCALE = 0.92;
 /** px/s past which a release throws to the next card in that direction. */
 const THROW_VELOCITY = 240;
+/** Phones: a swipe past this share of a card, or faster than this (px/ms),
+ *  moves one card. */
+const SWIPE_SHARE = 0.14;
+const SWIPE_SPEED = 0.3;
 
 const lines = (body: string | string[]) =>
   (Array.isArray(body) ? body : [body]).map((line, k) => (
@@ -105,12 +118,9 @@ export function HowItWorks({
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
-      const chapter = section.closest<HTMLElement>("[data-chapter]");
-      const sheet = section.closest<HTMLElement>("[data-sheet]");
-      // phones step through the cards with the page's scroll (below)
+      // phones swipe the row with their own handler (below), not the drag
       const phone = window.matchMedia("(max-width: 760px)");
       const cards = [...track.children] as HTMLElement[];
-      let arrived = !chapter || reduced;
       const s = {
         index: 0,
         step: 1,
@@ -211,7 +221,7 @@ export function HowItWorks({
       };
       const goTo = (
         target: number,
-        how: "click" | "auto" | "wheel" | "step" = "click",
+        how: "click" | "auto" | "wheel" | "swipe" = "click",
       ) => {
         const k = clamp(target, 0, count - 1);
         killHold();
@@ -226,9 +236,10 @@ export function HowItWorks({
         s.motionTarget = k;
         let duration: number;
         let ease: string;
-        if (how === "step") {
-          duration = 0.62;
-          ease = "power3.inOut";
+        if (how === "swipe") {
+          // it starts from a moving finger: no ease-in
+          duration = 0.55;
+          ease = "power3.out";
         } else if (how === "auto") {
           duration = dist > 1.5 ? 1.5 : 1.15;
           ease = "power3.inOut";
@@ -455,34 +466,35 @@ export function HowItWorks({
       const onVisibility = () => syncPlayback();
       document.addEventListener("visibilitychange", onVisibility);
 
-      // Arrival and exit (components/story). The row comes in from the
-      // right, card after card, fast enough to read as one gesture; it
-      // leaves to the left, faster still — the eye has already moved on.
-      if (!arrived) gsap.set(cards, { x: 140, opacity: 0 });
-      const onIn = () => {
-        arrived = true;
-        // the front card is visible now: (re)start its clip — a phone may
+      // Arrival and exit (a cue, components/story): the cards rise up into
+      // place one after another; as the section scrolls away they lift out,
+      // and coming back down they drop in from above.
+      if (!reduced) gsap.set(cards, { y: 96, opacity: 0 });
+      const onIn = (e: Event) => {
+        const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+        // the front card is in view now: (re)start its clip — a phone may
         // have refused to play it while it was hidden
         syncPlayback();
         if (reduced) return;
         gsap.fromTo(
           cards,
-          { x: 140, opacity: 0 },
+          { y: from === "above" ? -72 : 96, opacity: 0 },
           {
-            x: 0,
+            y: 0,
             opacity: 1,
-            duration: 0.95,
+            duration: 1,
             ease: "expo.out",
-            stagger: 0.07,
+            stagger: 0.09,
+            delay,
             overwrite: true,
           },
         );
       };
-      const onOut = () => {
-        arrived = false;
+      const onOut = (e: Event) => {
+        const { to } = (e as CustomEvent<CueOutDetail>).detail;
         if (reduced) return;
         gsap.to(cards, {
-          x: -90,
+          y: to === "above" ? -64 : 80,
           opacity: 0,
           duration: 0.38,
           ease: "power3.in",
@@ -490,153 +502,94 @@ export function HowItWorks({
           overwrite: true,
         });
       };
-      chapter?.addEventListener(CHAPTER_IN, onIn);
-      chapter?.addEventListener(CHAPTER_OUT, onOut);
+      viewport.addEventListener(CUE_IN, onIn);
+      viewport.addEventListener(CUE_OUT, onOut);
 
-      // ── Phones: one card per swipe. When the section reaches the top of
-      // the screen it pins (Chapter phoneHold) and the page stops scrolling
-      // under it; each swipe — up/down or sideways — moves the row exactly
-      // one card, with a short eased slide, then holds. A swipe past the
-      // last card (or back before the first) lets go and glides on to the
-      // next section. Momentum that carried the visitor in is absorbed
-      // inside the pin's run, where the section doesn't move, so the lock
-      // never jumps. Its listeners exist only while it holds, so the rest
-      // of the page scrolls natively.
-      const lock = {
-        on: false,
-        moving: false,
-        coolUntil: 0,
-        y: 0,
+      // ── Phones: one card per swipe. The viewport is touch-action: pan-y,
+      // so the browser keeps vertical scrolling (natively, never waiting on
+      // us) and hands sideways drags to these pointer events. The row
+      // follows the finger 1:1 (rubber-banded past the ends); on release a
+      // swipe past SWIPE_SHARE of a card, or a flick, moves exactly one
+      // card from where the swipe began, never more.
+      const sw = {
+        id: -1,
+        axis: "" as "" | "x" | "y",
         x0: 0,
         y0: 0,
-        lastY: window.scrollY,
+        base: 0,
+        from: 0,
+        lastX: 0,
+        lastT: 0,
+        v: 0,
+        dx: 0,
       };
-      const zone = () => {
-        if (!chapter || !sheet) return null;
-        const top = chapter.getBoundingClientRect().top + window.scrollY;
-        const run = chapter.offsetHeight - sheet.offsetHeight;
-        return run > 40 ? { top, run } : null;
+      const onDown = (e: PointerEvent) => {
+        if (!phone.matches || e.pointerType === "mouse" || sw.id !== -1) return;
+        sw.id = e.pointerId;
+        sw.axis = "";
+        sw.x0 = sw.lastX = e.clientX;
+        sw.y0 = e.clientY;
+        sw.lastT = e.timeStamp;
+        sw.v = 0;
+        sw.dx = 0;
+        sw.from = s.motionTarget ?? s.index;
       };
-      const step = (k: number) => {
-        lock.moving = true;
-        goTo(k, "step");
-        gsap.delayedCall(0.48, () => {
-          lock.moving = false;
-        });
-      };
-      const onTouchStart = (e: TouchEvent) => {
-        lock.x0 = e.touches[0]?.clientX ?? 0;
-        lock.y0 = e.touches[0]?.clientY ?? 0;
-      };
-      const onTouchMove = (e: TouchEvent) => {
-        if (lock.on) e.preventDefault();
-      };
-      const onTouchEnd = (e: TouchEvent) => {
-        if (!lock.on) return;
-        const t = e.changedTouches[0];
-        if (!t) return;
-        const dx = lock.x0 - t.clientX;
-        const dy = lock.y0 - t.clientY;
-        const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-        if (Math.abs(d) < 28) return; // a tap
-        swipe(d > 0 ? 1 : -1);
-      };
-      const onLockedWheel = (e: WheelEvent) => {
-        if (!lock.on) return;
-        e.preventDefault();
-        if (Math.abs(e.deltaY) < 8) return;
-        swipe(e.deltaY > 0 ? 1 : -1);
-      };
-      const onLockedScroll = () => {
-        // absorb momentum: stay where the lock put the page (the section is
-        // pinned, so this never shows)
-        if (lock.on && Math.abs(window.scrollY - lock.y) > 2) {
-          window.scrollTo(0, lock.y);
-        }
-      };
-      const listen = (on: boolean) => {
-        const m = on ? "addEventListener" : "removeEventListener";
-        window[m](
-          "touchstart",
-          onTouchStart as EventListener,
-          {
-            passive: true,
-          } as AddEventListenerOptions,
-        );
-        window[m](
-          "touchmove",
-          onTouchMove as EventListener,
-          {
-            passive: false,
-          } as AddEventListenerOptions,
-        );
-        window[m](
-          "touchend",
-          onTouchEnd as EventListener,
-          {
-            passive: true,
-          } as AddEventListenerOptions,
-        );
-        window[m](
-          "wheel",
-          onLockedWheel as EventListener,
-          {
-            passive: false,
-          } as AddEventListenerOptions,
-        );
-        window[m]("scroll", onLockedScroll, {
-          passive: true,
-        } as AddEventListenerOptions);
-      };
-      const release = (dir: number) => {
-        const z = zone();
-        lock.on = false;
-        lock.coolUntil = performance.now() + 900;
-        listen(false);
-        if (!z) return;
-        const vh = window.innerHeight;
-        window.scrollTo({
-          top: dir > 0 ? z.top + z.run + vh * 0.5 : z.top - vh * 0.5,
-          behavior: "smooth",
-        });
-      };
-      function swipe(dir: number) {
-        if (lock.moving) return;
-        const k = (s.motionTarget ?? s.index) + dir;
-        if (k < 0 || k >= count) release(dir);
-        else step(k);
-      }
-      const engage = (fromAbove: boolean) => {
-        const z = zone();
-        if (!z) return;
-        lock.on = true;
-        lock.y = Math.round(z.top + z.run / 2);
-        window.scrollTo(0, lock.y);
-        listen(true);
-        const k = fromAbove ? 0 : count - 1;
-        if (k !== s.index || s.motionTarget !== null) goTo(k, "step");
-      };
-      const onPageScroll = () => {
-        const y = window.scrollY;
-        const down = y > lock.lastY;
-        lock.lastY = y;
-        if (!phone.matches || reduced || lock.on) return;
-        if (performance.now() < lock.coolUntil) return;
-        const z = zone();
-        if (!z) return;
-        if (y > z.top + 2 && y < z.top + z.run - 2) engage(down);
-      };
-      window.addEventListener("scroll", onPageScroll, { passive: true });
-      const onPhoneChange = () => {
-        if (phone.matches) drag?.disable();
-        else {
-          if (drag) drag.enable();
-          else makeDrag();
-          if (lock.on) {
-            lock.on = false;
-            listen(false);
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerId !== sw.id) return;
+        const dx = e.clientX - sw.x0;
+        const dy = e.clientY - sw.y0;
+        if (!sw.axis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          sw.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+          if (sw.axis === "x") {
+            if (s.wheel) endWheel(true);
+            killHold();
+            stopMotion();
+            sw.base = x();
+            s.dragging = true;
           }
         }
+        if (sw.axis !== "x") return;
+        const dt = e.timeStamp - sw.lastT;
+        if (dt > 0) {
+          const v = (e.clientX - sw.lastX) / dt;
+          sw.v = sw.v * 0.4 + v * 0.6;
+        }
+        sw.lastX = e.clientX;
+        sw.lastT = e.timeStamp;
+        sw.dx = dx;
+        gsap.set(track, { x: rubber(sw.base + dx) });
+      };
+      const tapAt = (clientX: number) => {
+        const r = track.getBoundingClientRect();
+        const k = Math.floor((clientX - r.left + s.gap / 2) / s.step);
+        if (k >= 0 && k < count && k !== s.index) goTo(k, "click");
+      };
+      const onUp = (e: PointerEvent) => {
+        if (e.pointerId !== sw.id) return;
+        sw.id = -1;
+        if (sw.axis === "x") {
+          s.dragging = false;
+          // the gesture is stale if the finger rested before letting go
+          const v = e.timeStamp - sw.lastT > 120 ? 0 : sw.v;
+          const moved = -sw.dx / s.step;
+          let dir = 0;
+          if (moved > SWIPE_SHARE || v < -SWIPE_SPEED) dir = 1;
+          else if (moved < -SWIPE_SHARE || v > SWIPE_SPEED) dir = -1;
+          goTo(sw.from + dir, "swipe");
+        } else if (!sw.axis && e.type === "pointerup") {
+          tapAt(e.clientX);
+        }
+        sw.axis = "";
+      };
+      viewport.addEventListener("pointerdown", onDown, { passive: true });
+      viewport.addEventListener("pointermove", onMove, { passive: true });
+      viewport.addEventListener("pointerup", onUp, { passive: true });
+      viewport.addEventListener("pointercancel", onUp, { passive: true });
+      const onPhoneChange = () => {
+        if (phone.matches) drag?.disable();
+        else if (drag) drag.enable();
+        else makeDrag();
         s.autoAdvance = autoplay && !reduced && !phone.matches;
       };
       phone.addEventListener?.("change", onPhoneChange);
@@ -655,11 +608,13 @@ export function HowItWorks({
       activateCard(0);
 
       return () => {
-        window.removeEventListener("scroll", onPageScroll);
         phone.removeEventListener?.("change", onPhoneChange);
-        if (lock.on) listen(false);
-        chapter?.removeEventListener(CHAPTER_IN, onIn);
-        chapter?.removeEventListener(CHAPTER_OUT, onOut);
+        viewport.removeEventListener(CUE_IN, onIn);
+        viewport.removeEventListener(CUE_OUT, onOut);
+        viewport.removeEventListener("pointerdown", onDown);
+        viewport.removeEventListener("pointermove", onMove);
+        viewport.removeEventListener("pointerup", onUp);
+        viewport.removeEventListener("pointercancel", onUp);
         gsap.ticker.remove(tick);
         viewport.removeEventListener("wheel", onWheel);
         section.removeEventListener("keydown", onKey);
@@ -695,7 +650,8 @@ export function HowItWorks({
       <div
         ref={viewportRef}
         className="hiw__viewport"
-        data-anchor
+        data-cue
+        data-rank="2"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the carousel viewport takes ←/→ — it must be focusable
         tabIndex={0}
         role="group"

@@ -3,8 +3,9 @@ import styles from "./footer.module.css";
 
 /**
  * The page's ending: deep green, the masthead's links, and the wordmark at
- * full width. components/story treats it as the last chapter: the FAQ
- * plays its exit as it arrives, its words rise and the wordmark comes up.
+ * full width. Each piece is a cue (components/story) and comes in as it is
+ * on screen: the tagline's words rise, the links, the wordmark grows up
+ * into place, then the ©.
  */
 export function Footer() {
   return (
@@ -33,10 +34,10 @@ export function Footer() {
         height={103}
         loading="lazy"
         decoding="async"
-        data-rise
-        data-delay="0.35"
+        data-rise="scale"
+        data-after="0.2"
       />
-      <p className={styles.legal} data-rise data-delay="0.5">
+      <p className={styles.legal} data-rise="fade">
         © {new Date().getFullYear()} Proovd
       </p>
     </footer>

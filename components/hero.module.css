@@ -203,13 +203,21 @@
     height: calc(9.3 * var(--s));
     border-width: calc(0.514 * var(--s));
     border-radius: calc(1.9 * var(--s));
-    font-size: calc(4.5 * var(--s)); /* owner: a bit bigger (was 3.7) */
+    /* owner: bigger (3.7 → 4.5), then "a bit smaller again" */
+    font-size: calc(4.05 * var(--s));
   }
 }
 
 /* ── Entrance. components/loader.tsx arms the hero (data-armed) while it
-   covers the page and sets data-ready as it lifts. Opacity only until then —
-   a transform would skew the face check's measurements. With JS off the
+   covers the page and sets data-ready as it lifts. The cover takes 0.45s to
+   fade, so the sequence starts 0.3s in, where it can be seen (it used to
+   play underneath the fade, and the hero looked like it simply loaded).
+   Owner: "I want the logo to animate in, and the text, and the button" —
+   in the order the eye reads them: the wordmark rises from its baseline,
+   then the headline line by line, then the sub-line, then the button comes
+   up into place. Each rises through an invisible line at its own foot (a
+   clip that stays put while the piece moves up through it). The face check
+   (hero.tsx) waits for these to finish before it measures. With JS off the
    hero is never armed, so nothing is ever hidden. */
 .hero[data-armed] .item {
   opacity: 0;
@@ -217,32 +225,59 @@
 
 .hero[data-ready] .item {
   opacity: 1;
-  animation: rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
-.hero[data-ready] .item:nth-child(2) {
-  animation-delay: 0.08s;
+.hero[data-ready] .logo {
+  animation: hero-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
 }
 
-.hero[data-ready] .item:nth-child(3) {
-  animation-delay: 0.16s;
+.hero[data-ready] .hline {
+  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.48s both;
 }
 
-.hero[data-ready] .item:nth-child(4) {
-  animation-delay: 0.24s;
+.hero[data-ready] .hline:last-child {
+  animation-delay: 0.6s;
 }
 
-@keyframes rise {
+.hero[data-ready] .sub {
+  animation: hero-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both;
+}
+
+.hero[data-ready] .start {
+  animation: hero-pop 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.98s both;
+}
+
+/* The clip's top and sides open wide by the end so the type's soft halo
+   (--type-shadow) shows in full; the last frame drops the clip. */
+@keyframes hero-rise {
+  0% {
+    transform: translateY(105%);
+    clip-path: inset(0 -20% 105% -20%);
+  }
+  99.9% {
+    transform: none;
+    clip-path: inset(-60% -20% -60% -20%);
+  }
+  100% {
+    transform: none;
+    clip-path: none;
+  }
+}
+
+@keyframes hero-pop {
   from {
     opacity: 0;
-    transform: translateY(calc(1.2 * var(--hu)));
+    transform: translateY(calc(2.4 * var(--hu))) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* :nth-child(n) matches every item; it only lifts this rule to the
-     delays' specificity so it wins on source order. */
-  .hero[data-ready] .item:nth-child(n) {
+  .hero[data-ready] .item,
+  .hero[data-ready] .hline {
     animation: none;
   }
 }

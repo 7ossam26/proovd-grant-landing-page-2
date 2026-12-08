@@ -1,32 +1,47 @@
 "use client";
 
 /**
- * The page's conductor. Renders nothing. Every section is a chapter. A
- * chapter plays its entrance as it comes into view — when its [data-anchor]
- * (or the chapter itself) rises past 84% of the way down the screen — and
- * its exit as it leaves — when its bottom rises above the top 30% of the
- * screen, so only a sliver of it is still showing. Each on its own clock,
- * once, never tied to the scroll position (owner); scrolling back plays
- * them the other way round. So what is in front of the visitor has always
- * arrived, and what has gone is never left half-there — and nothing exits
- * while it still fills the screen (an earlier version paired exits with the
- * next section's arrival, which blanked most of the screen).
+ * The page's conductor. Renders nothing.
  *
- * Both lines are watched with IntersectionObservers, against live layout.
- * (It used to be ScrollTrigger, whose stored positions went stale whenever
- * a section grew — the FAQ grows as it types — so the footer sometimes
- * played early, off screen, and sometimes not at all; and every growth
- * re-measured every trigger, which cost frames on phones.)
+ * Every element animates on its own, when it is itself in front of the
+ * visitor (owner: "every single element animates in and out", "the user's
+ * focus on what's in front of him") — not when its section starts. On a
+ * phone most sections are taller than the screen; when the section's
+ * arrival played everything, whatever sat below the fold had finished
+ * before anyone saw it, and it looked like it was "just there".
  *
- * Inside a chapter, by data attribute:
- * - [data-words]   text whose words rise from their own baseline, line by
- *                  line; on exit they rise out the top. Optional data-delay.
- * - [data-rise]    a block that fades up in, and up and out.
- * - [data-out]     a block the section's own engine brings in the first
- *                  time; it only fades away on exit and back on return
- *                  (data-out="fade": opacity only).
- * Components with their own choreography listen for "chapter:in" /
- * "chapter:out" on their chapter element.
+ * So each cue — an element marked below — is watched on its own:
+ * - it ARRIVES when its top rises past 88% of the way down the screen
+ *   (or its own `data-line`), and plays its entrance, from below;
+ * - it LEAVES when its bottom rises above the top 14% (just under the
+ *   navbar), and plays its exit up and away;
+ * - scrolling back reverses both: it comes back down from above, and sinks
+ *   out the bottom when it drops back below the line.
+ * Each on its own clock, never tied to the scroll position (owner: nothing
+ * animates *with* the scroll).
+ *
+ * What arrives together plays in order, so the page reads like a story:
+ * cues that arrive in the same moment are sorted by rank, then top to
+ * bottom, then left to right, and each starts `data-after` seconds (default
+ * 0.08) after the one before it. Visuals carry a higher rank and a longer
+ * `data-after`, so the words always come first and the visual follows them
+ * (owner: "the text animates in, then the visual").
+ *
+ * Cues, by data attribute:
+ * - [data-words]  text whose words rise from their own baseline, line by
+ *                 line (masks: .rw/.rwi in globals.css), and leave the same
+ *                 way.
+ * - [data-rise]   a block that comes in and goes out; its value picks how:
+ *                 "" / "up", "scale", "from-right", "from-left", "fade",
+ *                 "bloom". It returns to its stylesheet opacity.
+ * - [data-out]    a block its section's own engine brings in the first
+ *                 time (the hero's type, CI's scene, the FAQ); it only
+ *                 fades away as it leaves and back as it returns
+ *                 (data-out="fade": opacity only).
+ * - [data-cue]    the component animates it itself: it gets "cue:in"
+ *                 ({ from, delay }) and "cue:out" ({ to }) events.
+ * Optional on any: data-rank (default 1), data-after (s), data-delay (s),
+ * data-line (the arrive line, a share of the screen height).
  *
  * It also writes <html data-nav-theme> (photo / dark / light: what is under
  * the navbar now), and refreshes the page's one ScrollTrigger (pricing's
@@ -39,15 +54,22 @@ import { useEffect } from "react";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export const CHAPTER_IN = "chapter:in";
-export const CHAPTER_OUT = "chapter:out";
+export const CUE_IN = "cue:in";
+export const CUE_OUT = "cue:out";
+export type Side = "below" | "above";
+export type CueInDetail = { from: Side; delay: number };
+export type CueOutDetail = { to: Side };
 
 /** How far down the screen the nav probe sits. */
 const PROBE = 24;
-/** A chapter arrives once its anchor's top is above this share of the screen… */
-const ARRIVE = 0.84;
+/** A cue arrives once its top is above this share of the screen… */
+const ARRIVE = 0.88;
 /** …and leaves once its bottom is above this share. */
-const DEPART = 0.3;
+const DEPART = 0.14;
+/** Seconds between cues that arrive together. */
+const GAP = 0.08;
+/** However long the queue, nothing waits longer than this to start. */
+const MAX_WAIT = 1;
 
 /**
  * Wraps every word of `el` in a mask (<span class="rw"><span class="rwi">),
@@ -97,16 +119,21 @@ function byLine(words: HTMLElement[]) {
   return lines;
 }
 
-/** Adds "words rise from their baseline, line by line" to a timeline. */
+/**
+ * Adds "words rise from their baseline, line by line" to a timeline.
+ * `from` is where they start, in % of their height: 115 below the line,
+ * -115 above it (coming back down).
+ */
 export function riseWords(
   tl: gsap.core.Timeline,
   words: HTMLElement[],
   at = 0,
+  from = 115,
 ) {
   byLine(words).forEach((line, j) => {
     tl.fromTo(
       line,
-      { yPercent: 115 },
+      { yPercent: from },
       {
         yPercent: 0,
         duration: 0.7,
@@ -120,169 +147,274 @@ export function riseWords(
   return tl;
 }
 
-type Chapter = {
+/** Words leave through their line: up (-115) or down (115). */
+export function sinkWords(words: HTMLElement[], to: number) {
+  return gsap.to(words, {
+    yPercent: to,
+    duration: 0.32,
+    ease: "power3.in",
+    stagger: 0.003,
+    overwrite: true,
+  });
+}
+
+type Pose = gsap.TweenVars;
+/** Where a [data-rise] block waits, by variant: below the line / above. */
+const RISE: Record<string, { below: Pose; above: Pose }> = {
+  up: { below: { y: 44 }, above: { y: -32 } },
+  scale: { below: { y: 30, scale: 0.94 }, above: { y: -24, scale: 0.97 } },
+  "from-right": { below: { x: 56 }, above: { y: -28 } },
+  "from-left": { below: { x: -28 }, above: { y: -28 } },
+  fade: { below: {}, above: {} },
+  bloom: { below: { scale: 0.55 }, above: { scale: 0.85 } },
+};
+const pose = (variant: string, side: Side): Pose => ({
+  opacity: 0,
+  x: 0,
+  y: 0,
+  scale: 1,
+  ...(RISE[variant] ?? RISE.up)[side],
+});
+
+/** The opacity the stylesheet gives `el` (not a hidden state left inline). */
+function restOpacity(el: HTMLElement) {
+  const inline = el.style.opacity;
+  el.style.opacity = "";
+  const o = Number.parseFloat(getComputedStyle(el).opacity);
+  el.style.opacity = inline;
+  return Number.isFinite(o) ? o : 1;
+}
+
+type Kind = "words" | "rise" | "out" | "cue";
+type Cue = {
   el: HTMLElement;
-  anchor: HTMLElement;
-  words: { el: HTMLElement; spans: HTMLElement[] }[];
-  rises: HTMLElement[];
-  outs: HTMLElement[];
-  state: "in" | "out";
+  kind: Kind;
+  spans: HTMLElement[];
+  variant: string;
+  rest: number;
+  rank: number;
+  after: number;
+  delay: number;
+  line: number;
+  state: "in" | Side;
   arrived: boolean;
   present: boolean;
-  tl?: gsap.core.Timeline;
+  seen: boolean;
+  anim?: gsap.core.Animation;
 };
-
-const pageTop = (el: HTMLElement) =>
-  el.getBoundingClientRect().top + window.scrollY;
 
 export function Story() {
   useEffect(() => {
-    const els = [
+    const html = document.documentElement;
+    const chapters = [
       ...document.querySelectorAll<HTMLElement>("main > [data-chapter]"),
     ];
     const footer = document.querySelector<HTMLElement>("[data-footer]");
-    if (footer) els.push(footer);
-    if (!els.length) return;
-    const html = document.documentElement;
+    if (footer) chapters.push(footer);
+    if (!chapters.length) return;
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
     ScrollTrigger.config({ ignoreMobileResize: true });
 
-    const chapters: Chapter[] = els.map((el) => ({
-      el,
-      anchor: el.querySelector<HTMLElement>("[data-anchor]") ?? el,
-      words: reduced
-        ? []
-        : [...el.querySelectorAll<HTMLElement>("[data-words]")].map((w) => ({
-            el: w,
-            spans: splitWords(w),
-          })),
-      rises: [...el.querySelectorAll<HTMLElement>("[data-rise]")],
-      outs: [...el.querySelectorAll<HTMLElement>("[data-out]")],
-      state: "out",
-      arrived: false,
-      present: true,
-    }));
-    // the order on screen (phones move a chapter with CSS `order`)
-    const sort = () => chapters.sort((a, b) => pageTop(a.el) - pageTop(b.el));
-    sort();
-    chapters[0].state = "in";
-    chapters[0].arrived = true;
-    const byAnchor = new Map(chapters.map((c) => [c.anchor, c]));
-    const byEl = new Map(chapters.map((c) => [c.el, c]));
-    const allWords = (c: Chapter) => c.words.flatMap((w) => w.spans);
-    const emit = (c: Chapter, type: string) =>
-      c.el.dispatchEvent(new CustomEvent(type));
-
-    const enter = (c: Chapter) => {
-      c.state = "in";
-      c.tl?.kill();
-      if (!reduced) {
-        const tl = gsap.timeline();
-        c.words.forEach((w, i) => {
-          riseWords(tl, w.spans, Number(w.el.dataset.delay ?? i * 0.1));
-        });
-        c.rises.forEach((r, i) => {
-          tl.fromTo(
-            r,
-            { opacity: 0, y: 32 },
-            { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" },
-            Number(r.dataset.delay ?? 0.12 + i * 0.08),
-          );
-        });
-        for (const o of c.outs) {
-          tl.to(
-            o,
-            o.dataset.out === "fade"
-              ? { opacity: 1, duration: 0.6, ease: "power2.out" }
-              : { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" },
-            0,
-          );
-        }
-        c.tl = tl;
-      }
-      emit(c, CHAPTER_IN);
-    };
-    const leave = (c: Chapter) => {
-      c.state = "out";
-      c.tl?.kill();
-      if (!reduced) {
-        const tl = gsap.timeline({ defaults: { ease: "power3.in" } });
-        const words = allWords(c);
-        if (words.length) {
-          tl.to(words, { yPercent: -115, duration: 0.35, stagger: 0.003 }, 0);
-        }
-        if (c.rises.length) {
-          tl.to(c.rises, { opacity: 0, y: -24, duration: 0.35 }, 0);
-        }
-        for (const o of c.outs) {
-          tl.to(
-            o,
-            o.dataset.out === "fade"
-              ? { opacity: 0, duration: 0.4 }
-              : { opacity: 0, y: -32, duration: 0.4 },
-            0,
-          );
-        }
-        c.tl = tl;
-      }
-      emit(c, CHAPTER_OUT);
-    };
-
-    const settle = (c: Chapter) => {
-      const want = c.arrived && c.present;
-      if (want && c.state !== "in") enter(c);
-      else if (!want && c.state === "in") leave(c);
-    };
-    let arriveIO: IntersectionObserver | null = null;
-    let departIO: IntersectionObserver | null = null;
+    const cues: Cue[] = [];
+    const observers: IntersectionObserver[] = [];
+    let flushTimer = 0;
     try {
       if (!reduced) {
-        // Everything after the first chapter waits, hidden, for its entrance.
-        for (const c of chapters.slice(1)) {
-          const words = allWords(c);
-          if (words.length) gsap.set(words, { yPercent: 115 });
-          if (c.rises.length) gsap.set(c.rises, { opacity: 0, y: 32 });
+        const make = (el: HTMLElement, kind: Kind): Cue => {
+          const d = el.dataset;
+          return {
+            el,
+            kind,
+            spans: kind === "words" ? splitWords(el) : [],
+            variant: kind === "rise" ? d.rise || "up" : (d.out ?? ""),
+            rest: kind === "rise" ? restOpacity(el) : 1,
+            rank: Number(d.rank ?? (kind === "out" ? 2 : 1)),
+            after: Number(d.after ?? GAP),
+            delay: Number(d.delay ?? 0),
+            line: Number(d.line ?? ARRIVE),
+            state: "below",
+            arrived: false,
+            present: true,
+            seen: false,
+          };
+        };
+        for (const el of document.querySelectorAll<HTMLElement>("[data-words]"))
+          cues.push(make(el, "words"));
+        for (const el of document.querySelectorAll<HTMLElement>("[data-rise]"))
+          cues.push(make(el, "rise"));
+        for (const el of document.querySelectorAll<HTMLElement>("[data-out]"))
+          cues.push(make(el, "out"));
+        for (const el of document.querySelectorAll<HTMLElement>("[data-cue]"))
+          cues.push(make(el, "cue"));
+
+        // Everything waits, hidden, for its own entrance.
+        for (const c of cues) {
+          if (c.kind === "words") gsap.set(c.spans, { yPercent: 115 });
+          else if (c.kind === "rise") gsap.set(c.el, pose(c.variant, "below"));
         }
-      }
-      // arrived: the anchor's top is above the 84% line (in view, or passed)
-      arriveIO = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            const c = byAnchor.get(e.target as HTMLElement);
-            if (!c) continue;
-            const r = e.boundingClientRect;
-            c.arrived = e.isIntersecting || r.bottom <= 0;
-            settle(c);
+
+        // The queue: what arrives together starts in order, each `after`
+        // the one before; nothing waits more than MAX_WAIT.
+        let clock = Number.NEGATIVE_INFINITY;
+        const slot = (after: number) => {
+          const now = performance.now() / 1000;
+          const start = Math.min(Math.max(now, clock + after), now + MAX_WAIT);
+          clock = start;
+          return start - now;
+        };
+
+        const enter = (c: Cue, from: Side, delay: number) => {
+          c.state = "in";
+          c.anim?.kill();
+          c.anim = undefined;
+          if (c.kind === "words") {
+            const tl = gsap.timeline({ delay });
+            riseWords(tl, c.spans, 0, from === "above" ? -115 : 115);
+            c.anim = tl;
+          } else if (c.kind === "rise") {
+            c.anim = gsap.fromTo(c.el, pose(c.variant, from), {
+              opacity: c.rest,
+              x: 0,
+              y: 0,
+              scale: 1,
+              duration: c.variant === "bloom" ? 1.4 : 0.85,
+              ease: "expo.out",
+              delay,
+              overwrite: true,
+            });
+          } else if (c.kind === "out") {
+            // the first time, its own engine brings it in
+            if (c.seen) {
+              c.anim = gsap.to(c.el, {
+                opacity: 1,
+                y: 0,
+                duration: 0.6,
+                ease: "power2.out",
+                delay,
+                overwrite: true,
+              });
+            }
+            c.seen = true;
+          } else {
+            c.el.dispatchEvent(
+              new CustomEvent<CueInDetail>(CUE_IN, { detail: { from, delay } }),
+            );
           }
-        },
-        { rootMargin: `0px 0px -${Math.round((1 - ARRIVE) * 100)}% 0px` },
-      );
-      // present: its bottom is still below the 30% line (or it's still
-      // below the screen altogether)
-      departIO = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            const c = byEl.get(e.target as HTMLElement);
-            if (!c) continue;
-            const line = e.rootBounds?.top ?? window.innerHeight * DEPART;
-            c.present = e.isIntersecting || e.boundingClientRect.bottom > line;
-            settle(c);
+        };
+        const leave = (c: Cue, to: Side) => {
+          c.state = to;
+          c.anim?.kill();
+          c.anim = undefined;
+          if (c.kind === "words") {
+            c.anim = sinkWords(c.spans, to === "above" ? -115 : 115);
+          } else if (c.kind === "rise") {
+            c.anim = gsap.to(c.el, {
+              ...pose(c.variant, to),
+              duration: 0.35,
+              ease: "power3.in",
+              overwrite: true,
+            });
+          } else if (c.kind === "out") {
+            if (c.seen) {
+              c.anim = gsap.to(c.el, {
+                opacity: 0,
+                ...(c.variant === "fade"
+                  ? {}
+                  : { y: to === "above" ? -32 : 32 }),
+                duration: 0.4,
+                ease: "power3.in",
+                overwrite: true,
+              });
+            }
+          } else {
+            c.el.dispatchEvent(
+              new CustomEvent<CueOutDetail>(CUE_OUT, { detail: { to } }),
+            );
           }
-        },
-        { rootMargin: `-${Math.round(DEPART * 100)}% 0px 0px 0px` },
-      );
-      for (const c of chapters) {
-        arriveIO.observe(c.anchor);
-        departIO.observe(c.el);
+        };
+
+        const pending = new Set<Cue>();
+        const flush = () => {
+          flushTimer = 0;
+          const ins: Cue[] = [];
+          for (const c of pending) {
+            const want = c.arrived && c.present;
+            if (want) {
+              if (c.state !== "in") ins.push(c);
+            } else {
+              const side: Side = c.present ? "below" : "above";
+              if (c.state === "in") leave(c, side);
+              else c.state = side;
+            }
+          }
+          pending.clear();
+          const box = new Map(
+            ins.map((c) => [c, c.el.getBoundingClientRect()]),
+          );
+          const at = (c: Cue) => box.get(c) as DOMRect;
+          ins.sort(
+            (a, b) =>
+              a.rank - b.rank ||
+              at(a).top - at(b).top ||
+              at(a).left - at(b).left,
+          );
+          for (const c of ins) {
+            const from: Side = c.state === "above" ? "above" : "below";
+            enter(c, from, slot(c.after) + c.delay);
+          }
+        };
+        const queue = (c: Cue) => {
+          pending.add(c);
+          if (!flushTimer) flushTimer = window.setTimeout(flush, 0);
+        };
+
+        const byEl = new Map(cues.map((c) => [c.el, c]));
+        // arrived: the top is above the cue's line (in view, or passed)
+        const lines = [...new Set(cues.map((c) => c.line))];
+        for (const line of lines) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const e of entries) {
+                const c = byEl.get(e.target as HTMLElement);
+                if (!c) continue;
+                c.arrived =
+                  e.isIntersecting || e.boundingClientRect.bottom <= 0;
+                queue(c);
+              }
+            },
+            {
+              rootMargin: `0px 0px -${Math.round((1 - line) * 100)}% 0px`,
+            },
+          );
+          for (const c of cues) if (c.line === line) io.observe(c.el);
+          observers.push(io);
+        }
+        // present: the bottom is still below the depart line (or the whole
+        // thing is still below the screen)
+        const departIO = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              const c = byEl.get(e.target as HTMLElement);
+              if (!c) continue;
+              const line = e.rootBounds?.top ?? window.innerHeight * DEPART;
+              c.present =
+                e.isIntersecting || e.boundingClientRect.bottom > line;
+              queue(c);
+            }
+          },
+          { rootMargin: `-${Math.round(DEPART * 100)}% 0px 0px 0px` },
+        );
+        for (const c of cues) departIO.observe(c.el);
+        observers.push(departIO);
       }
     } catch {
       // Fail open: if the choreography throws, nothing stays hidden.
-      for (const c of chapters) {
-        gsap.set([...allWords(c), ...c.rises, ...c.outs], {
-          clearProps: "transform,opacity",
-        });
+      for (const o of observers) o.disconnect();
+      for (const c of cues) {
+        c.anim?.kill();
+        gsap.set([c.el, ...c.spans], { clearProps: "transform,opacity" });
       }
     }
 
@@ -291,12 +423,12 @@ export function Story() {
     let raf = 0;
     const pick = () => {
       raf = 0;
-      let theme = chapters[0].el.dataset.navTheme ?? "photo";
-      for (const c of chapters) {
-        const r = c.el.getBoundingClientRect();
+      let theme = chapters[0].dataset.navTheme ?? "photo";
+      for (const el of chapters) {
+        const r = el.getBoundingClientRect();
         if (r.top <= PROBE && r.bottom > PROBE) {
           // owner: the bar is white everywhere but the statement
-          theme = c.el === footer ? "light" : (c.el.dataset.navTheme ?? theme);
+          theme = el === footer ? "light" : (el.dataset.navTheme ?? theme);
           break;
         }
       }
@@ -316,22 +448,21 @@ export function Story() {
     const refresh = () => {
       window.clearTimeout(pending);
       pending = window.setTimeout(() => {
-        sort();
         ScrollTrigger.refresh();
         pick();
       }, 400);
     };
     const ro = new ResizeObserver(refresh);
-    for (const c of chapters) {
-      if (c.el === footer || c.el.querySelector("#faq")) continue;
-      ro.observe(c.el);
+    for (const el of chapters) {
+      if (el === footer || el.querySelector("#faq")) continue;
+      ro.observe(el);
     }
     window.addEventListener("resize", refresh);
 
     return () => {
-      arriveIO?.disconnect();
-      departIO?.disconnect();
-      for (const c of chapters) c.tl?.kill();
+      for (const o of observers) o.disconnect();
+      window.clearTimeout(flushTimer);
+      for (const c of cues) c.anim?.kill();
       ro.disconnect();
       window.clearTimeout(pending);
       window.removeEventListener("scroll", onScroll);

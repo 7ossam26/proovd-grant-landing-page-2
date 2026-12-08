@@ -32,10 +32,7 @@ describe("landing page smoke test", () => {
       chapters.length,
     );
     const ids = chapters.map((c) => {
-      // the section itself (inside the pin, for How it works)
-      const el =
-        c.querySelector(":scope > [data-sheet] > :first-child") ??
-        c.firstElementChild;
+      const el = c.firstElementChild;
       return el?.id || el?.getAttribute("aria-label");
     });
     expect(ids).toEqual([

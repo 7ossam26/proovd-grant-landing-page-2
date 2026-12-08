@@ -16,8 +16,9 @@
  * fast-forwards the story (2.6×, then faster), so it ends within a second
  * or so of the visitor wanting to move on, then lets go. Scrolling up
  * still works: the story pauses when the section leaves the screen and
- * the hold lets go; it resumes when the scene is back in the middle. When the next section arrives the frame
- * fades away, and back on return (components/story, data-out).
+ * the hold lets go; it resumes when the scene is back in the middle. As
+ * the scene scrolls away it fades out, and back in on return
+ * (components/story, data-out).
  */
 
 import gsap from "gsap";
@@ -149,7 +150,7 @@ export function CustomerIntelligence() {
 
   return (
     <section className="ci" id="ci" aria-labelledby="ci-title">
-      <div className="ci__frame" id="ci-frame" data-anchor data-out />
+      <div className="ci__frame" id="ci-frame" data-out />
     </section>
   );
 }

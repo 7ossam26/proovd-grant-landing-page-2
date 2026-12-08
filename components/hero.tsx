@@ -118,6 +118,16 @@ export function Hero() {
     };
 
     const fitType = () => {
+      // The entrance moves the type (hero.module.css); measuring mid-flight
+      // would read the moving words, not where they land. Measure after.
+      const moving =
+        root
+          .getAnimations?.({ subtree: true })
+          .filter((a) => a.playState === "running") ?? [];
+      if (moving.length) {
+        Promise.all(moving.map((a) => a.finished)).then(schedule, schedule);
+        return;
+      }
       try {
         placePhoto();
         setFit(1);

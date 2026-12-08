@@ -8,28 +8,6 @@
   order: var(--o, 0);
 }
 
-/* How it works on phones: the section holds still (sticky) over a short
-   run of scroll while it steps through its cards (how-it-works.tsx). */
-.pin {
-  position: sticky;
-  top: 0;
-}
-
-.run {
-  height: var(--hold, 0lvh);
-  pointer-events: none;
-}
-
-@media (min-width: 761px) {
-  .pin {
-    position: relative;
-  }
-
-  .run {
-    height: 0;
-  }
-}
-
 @media (max-width: 760px) {
   .chapter {
     order: var(--po, var(--o, 0));

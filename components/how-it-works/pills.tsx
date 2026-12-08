@@ -122,7 +122,7 @@ export function Pills({
   }));
 
   return (
-    <div className="hiw__controls" data-rise data-delay="0.35">
+    <div className="hiw__controls" data-rise data-rank="3" data-after="0.3">
       {title && (
         <span className="hiw__caption" aria-hidden="true">
           {title}

@@ -12,12 +12,14 @@
  * order the eye reads the section:
  *
  *   the headline rises line by line, then the paragraph (components/story,
- *   data-words) → as the eye travels right, the cabinet comes up into
- *   place: from slightly below, smaller and a degree off, settling on a
- *   long, soft ease, by which time its drawers are already moving.
+ *   data-words) → then the cabinet comes up into place: from below,
+ *   smaller and a degree off, settling on a long, soft ease, by which time
+ *   its drawers are already moving. It is a visual cue (rank 2): whatever
+ *   words arrive with it go first, and it waits for them; on a phone,
+ *   where it sits under the text, it plays when it is itself on screen.
  *
- * On exit the words rise away and the cabinet lifts and fades; scrolling
- * back plays it all again. The engine script loads ahead of time (its files
+ * As each scrolls away it leaves on its own — the words rise out, the
+ * cabinet lifts and fades; coming back down plays them in again. The engine script loads ahead of time (its files
  * are already in the cache — the loader fetched them), so it is drawing
  * before the cabinet appears. With JS off the poster
  * image stands in for the live cabinet. The engine installs document-level
@@ -28,11 +30,18 @@
 import gsap from "gsap";
 import { useEffect, useRef } from "react";
 import { CI_DONE } from "@/components/customer-intelligence/events";
-import { CHAPTER_IN, CHAPTER_OUT } from "@/components/story/story";
+import {
+  CUE_IN,
+  CUE_OUT,
+  type CueInDetail,
+  type CueOutDetail,
+} from "@/components/story/story";
 import "./guides.css";
 
 const SCRIPT_SRC = "/guides/cabinet.js";
-const CABINET_REST = { opacity: 0, y: 70, scale: 0.9, rotation: -1.5 };
+/** Where the cabinet waits below the line, and where it went above it. */
+const CABINET_BELOW = { opacity: 0, y: 70, scale: 0.9, rotation: -1.5 };
+const CABINET_ABOVE = { opacity: 0, y: -40, scale: 0.97, rotation: 0 };
 
 export function Guides() {
   const ref = useRef<HTMLDivElement>(null);
@@ -133,41 +142,36 @@ export function Guides() {
   // The cabinet's entrance and exit, after the words (components/story).
   useEffect(() => {
     const figure = figureRef.current;
-    const chapter = ref.current?.closest<HTMLElement>("[data-chapter]");
-    if (!figure || !chapter) return;
+    if (!figure) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.set(figure, { ...CABINET_REST, transformOrigin: "60% 65%" });
-    const onIn = () => {
-      gsap.to(figure, {
+    gsap.set(figure, { ...CABINET_BELOW, transformOrigin: "60% 65%" });
+    const onIn = (e: Event) => {
+      const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+      gsap.fromTo(figure, from === "above" ? CABINET_ABOVE : CABINET_BELOW, {
         opacity: 1,
         y: 0,
         scale: 1,
         rotation: 0,
         duration: 1.4,
-        delay: 0.42,
+        delay,
         ease: "expo.out",
         overwrite: true,
       });
     };
-    const onOut = () => {
+    const onOut = (e: Event) => {
+      const { to } = (e as CustomEvent<CueOutDetail>).detail;
       gsap.to(figure, {
-        opacity: 0,
-        y: -36,
-        scale: 0.97,
-        rotation: 0,
+        ...(to === "above" ? CABINET_ABOVE : CABINET_BELOW),
         duration: 0.4,
         ease: "power3.in",
         overwrite: true,
-        onComplete: () => {
-          gsap.set(figure, CABINET_REST);
-        },
       });
     };
-    chapter.addEventListener(CHAPTER_IN, onIn);
-    chapter.addEventListener(CHAPTER_OUT, onOut);
+    figure.addEventListener(CUE_IN, onIn);
+    figure.addEventListener(CUE_OUT, onOut);
     return () => {
-      chapter.removeEventListener(CHAPTER_IN, onIn);
-      chapter.removeEventListener(CHAPTER_OUT, onOut);
+      figure.removeEventListener(CUE_IN, onIn);
+      figure.removeEventListener(CUE_OUT, onOut);
       gsap.killTweensOf(figure);
       gsap.set(figure, { clearProps: "all" });
     };
@@ -180,13 +184,13 @@ export function Guides() {
       className="gd-page"
       style={{ background: "#fcfcfc", color: "#012d10" }}
     >
-      <section className="gd-hero" aria-labelledby="guides-title" data-anchor>
+      <section className="gd-hero" aria-labelledby="guides-title">
         <div className="gd-intro">
           <h2 id="guides-title" data-words>
             <span className="gd-line">“I’m stuck on visuals how</span>{" "}
             <span className="gd-line">do I make it appealing”</span>
           </h2>
-          <p data-words data-delay="0.16">
+          <p data-words>
             <span className="gd-line">
               We got you, with guides on basically anything
             </span>{" "}
@@ -199,6 +203,9 @@ export function Guides() {
         <figure
           ref={figureRef}
           className="gd-cabinet"
+          data-cue
+          data-rank="2"
+          data-after="0.4"
           aria-label="Steel drawers with colorful PROOVD guidebooks"
         >
           <div className="cabinet-stage">

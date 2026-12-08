@@ -4,13 +4,13 @@ Single-page marketing site (English only) built for **SEO** and **Core Web
 Vitals**. A loading screen (`components/loader.tsx`) covers the page until
 every asset on the page is in. A sticky navbar (`components/nav`) arrives
 once you scroll past the hero and takes its wordmark. The page is a run of
-chapters (`components/story`), each playing its entrance as it arrives
-and its exit as it leaves: the hero, a statement band with a green letter
-reveal, How it works (a drag carousel; on phones the page holds and each
-swipe moves one card), Customer intelligence (the page holds while its
-story plays; on phones it comes before How it works), Guides, Pricing (the
-card grows as you scroll to it, then fills in), Founder FAQs, then the
-footer. Four sections are ports of the owner's own HTML builds; Pricing is
+chapters (`components/story`) in which every element plays its own
+entrance when it is on screen, text before visuals, and its exit as it
+leaves: the hero, a statement band that drops from behind it with a green
+letter reveal, How it works (a drag carousel; on phones a swipe moves one
+card), Customer intelligence (the page holds while its story plays),
+Guides (on phones before Customer intelligence), Pricing (the card grows
+as you scroll to it), Founder FAQs, then the footer. Four sections are ports of the owner's own HTML builds; Pricing is
 built from their screenshot and Figma values (see CLAUDE.md). For now,
 proovd.co holds its loader at 90% and the full page lives at `/test`.
 

@@ -51,16 +51,21 @@
      without a filter that had to be re-rasterised every frame it moved
      (that was heavy on phones). Its box is the ellipse plus the blur's
      reach (Figma blur 276.23 → ~2σ around 314 × 268 at the reference). */
-  left: 76.5cqw;
-  top: -12.6cqw;
-  width: 42.6cqw;
-  height: 40.2cqw;
+  /* owner: "too much — move it up right more and make it softer": its
+     centre sits on the card's top-right corner (was 7.5cqw in from it), so
+     only the lower-left of the light falls on the sky, and it is about half
+     as bright, with a longer falloff */
+  left: 79cqw;
+  top: -21cqw;
+  width: 44cqw;
+  height: 42cqw;
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgb(255 255 255 / 0.95),
-    rgb(255 255 255 / 0.62) 45%,
-    rgb(255 255 255 / 0.18) 78%,
+    rgb(255 255 255 / 0.5),
+    rgb(255 255 255 / 0.32) 38%,
+    rgb(255 255 255 / 0.12) 70%,
+    rgb(255 255 255 / 0.03) 88%,
     rgb(255 255 255 / 0) 100%
   );
   pointer-events: none;
@@ -270,11 +275,13 @@
     border-radius: 6cqw;
   }
 
+  /* the same light, centred on the card's top-right corner (was 12cqw
+     in and 16cqw down from it) */
   .glow {
-    left: 46cqw;
-    top: -22cqw;
-    width: 84cqw;
-    height: 76cqw;
+    left: 54cqw;
+    top: -40cqw;
+    width: 88cqw;
+    height: 80cqw;
   }
 
   .main,
