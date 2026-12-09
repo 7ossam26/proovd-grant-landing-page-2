@@ -38,9 +38,17 @@ export const siteConfig = {
    */
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://proovd.co",
 
-  /** Founder conversion CTA target (sign-in for founders). */
+  /**
+   * Where the page's calls to action lead while Proovd is invite only
+   * (owner, 2026-12-09): Start, Jump in and Start Campaign → the founders'
+   * invite page; "Got an audience?" → the affiliates' (components/invite).
+   */
+  founderInvite: "/founders",
+  affiliateInvite: "/affiliates",
+
+  /** Founders' sign-in to the app (the footer, and the invite page). */
   founderUrl: "https://app.proovd.co/login",
-  /** Affiliate/creator entry. */
+  /** Affiliates' sign-in to the app (the footer, and the invite page). */
   affiliateUrl: "https://app.proovd.co/affiliate/login",
 
   /**

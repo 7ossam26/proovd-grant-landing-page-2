@@ -68,7 +68,7 @@ export function Pricing() {
             </p>
             <a
               className={styles.cta}
-              href={siteConfig.founderUrl}
+              href={siteConfig.founderInvite}
               data-pm="cta"
               data-cue
               data-keep

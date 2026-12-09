@@ -238,7 +238,7 @@ export function Hero() {
         </p>
         <a
           className={`${styles.start} ${styles.item}`}
-          href={siteConfig.founderUrl}
+          href={siteConfig.founderInvite}
           data-hero-item="box"
         >
           Start

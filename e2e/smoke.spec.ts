@@ -276,7 +276,7 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
   const cta = page
     .locator("#pricing")
     .getByRole("link", { name: /Start Campaign/ });
-  await expect(cta).toHaveAttribute("href", siteConfig.founderUrl);
+  await expect(cta).toHaveAttribute("href", siteConfig.founderInvite);
   await expect
     .poll(() => cta.evaluate((a) => Number(getComputedStyle(a).opacity)), {
       timeout: 10_000,
@@ -448,6 +448,29 @@ test("proovd.co is the full page, indexable; /test is gone", async ({
   );
   const gone = await page.goto("/test");
   expect(gone?.status()).toBe(404);
+});
+
+test("the invite pages take an email and confirm it", async ({ page }) => {
+  await page.goto("/affiliates");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Proovd is currently invite only for affiliates.",
+  );
+  await page.goto("/founders");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Proovd is currently invite only for founders.",
+  );
+  const email = page.getByLabel("Your email");
+  const send = page.getByRole("button", { name: "Request my invite" });
+  await email.fill("not-an-email");
+  await send.click();
+  await expect(page.locator("#invite-error")).toContainText(
+    "doesn’t look like",
+  );
+  await email.fill("e2e.founder@example.com");
+  await send.click();
+  await expect(page.getByRole("status")).toContainText(
+    "You’re on the list. We’ll email e2e.founder@example.com",
+  );
 });
 
 test("emits SEO metadata and structured data in the production HTML", async ({

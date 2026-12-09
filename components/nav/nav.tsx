@@ -189,10 +189,10 @@ export function Nav() {
         <a className={styles.link} href={CONTACT}>
           Contact us
         </a>
-        <a className={styles.link} href={siteConfig.affiliateUrl}>
+        <a className={styles.link} href={siteConfig.affiliateInvite}>
           Got an audience?
         </a>
-        <a className={styles.join} href={siteConfig.founderUrl}>
+        <a className={styles.join} href={siteConfig.founderInvite}>
           Jump in
         </a>
       </nav>
@@ -221,14 +221,14 @@ export function Nav() {
         </a>
         <a
           className={styles.menuLink}
-          href={siteConfig.affiliateUrl}
+          href={siteConfig.affiliateInvite}
           onClick={() => setOpen(false)}
         >
           Got an audience?
         </a>
         <a
           className={styles.menuJoin}
-          href={siteConfig.founderUrl}
+          href={siteConfig.founderInvite}
           onClick={() => setOpen(false)}
         >
           Jump in

@@ -43,6 +43,11 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+# Where the invite pages send each request (app/api/invite/route.ts) — read
+# at run time, so a runtime env var works too; captured here in case
+# Dokploy passes it as a build arg. Unset: requests go to the server log.
+ARG INVITE_WEBHOOK_URL
+ENV INVITE_WEBHOOK_URL=$INVITE_WEBHOOK_URL
 
 # Run as a non-root user.
 RUN addgroup --system --gid 1001 nodejs \

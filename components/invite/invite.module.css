@@ -1,0 +1,334 @@
+/* The invite-only page (components/invite/invite.tsx). The site's own
+   vocabulary: the page white, the DNA's no-fill colours (title #012D10,
+   text #013F17), the wordmark top left where the navbar keeps it, and the
+   hero's Start button (white, mint stroke, Satoshi Black) as the action.
+   The input rests on the DNA's grey #A2AFA8 and turns mint when focused;
+   the confirmation is the DNA's selected treatment (mint border over mint
+   at 5%). proovd.css styles bare h1/p/a, so each is set here. */
+
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  background: #fcfcfc;
+  color: #013f17;
+  font-family: Satoshi, Arial, sans-serif;
+  font-synthesis: none;
+}
+
+.top {
+  padding: clamp(18px, 1.9vw, 40px) 5.4vw;
+}
+
+.home {
+  display: inline-block;
+}
+
+.home::after {
+  content: none;
+}
+
+.home img {
+  display: block;
+  width: clamp(112px, 8.6vw, 184px);
+  height: auto;
+}
+
+.body {
+  align-self: center;
+  justify-self: center;
+  width: min(100% - 12vw, 900px);
+  padding-bottom: 9vh;
+  text-align: center;
+}
+
+.title {
+  position: relative;
+  z-index: 0;
+  max-width: 14em;
+  margin: 0 auto;
+  color: #012d10;
+  font-size: clamp(38px, 4.6vw, 92px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* "invite only" sits on a mint marker stroke that draws in once the
+   headline has landed */
+.mark {
+  position: relative;
+  white-space: nowrap;
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -0.04em;
+  right: -0.04em;
+  bottom: 0.06em;
+  height: 0.2em;
+  background: #41ed98;
+  transform-origin: 0 50%;
+}
+
+.lede {
+  max-width: 29em;
+  margin: clamp(16px, 1.5vw, 28px) auto 0;
+  color: #013f17;
+  font-size: clamp(17px, 1.42vw, 26px);
+  font-weight: 450;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+
+.form,
+.done {
+  max-width: 640px;
+  margin: clamp(28px, 2.8vw, 52px) auto 0;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.field,
+.go {
+  height: clamp(56px, 3.7vw, 70px);
+  border-radius: 14px;
+  font-size: clamp(17px, 1.2vw, 21px);
+}
+
+.field {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 0 20px;
+  border: 2px solid #a2afa8;
+  background: #fff;
+  color: #012d10;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+
+.field::placeholder {
+  color: #a2afa8;
+}
+
+.field:focus {
+  border-color: #41ed98;
+}
+
+.field[aria-invalid="true"] {
+  border-color: #e0483a;
+}
+
+.go {
+  flex: 0 0 auto;
+  padding: 0 30px;
+  border: 3px solid #41ed98;
+  background: #fcfcfc;
+  color: #013f17;
+  font-weight: 900;
+  font-variation-settings: "wght" 900;
+  letter-spacing: -0.01em;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+/* hover only where there is a pointer: a phone keeps :hover after a tap */
+.go:focus-visible {
+  background: #41ed98;
+  color: #e9ffe1;
+}
+
+@media (hover: hover) {
+  .go:hover {
+    background: #41ed98;
+    color: #e9ffe1;
+  }
+}
+
+.go:disabled {
+  cursor: progress;
+}
+
+.error {
+  flex-basis: 100%;
+  max-width: none;
+  margin: 2px 0 0;
+  color: #c8372a;
+  font-size: clamp(14px, 1vw, 17px);
+  font-weight: 500;
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 2px solid #41ed98;
+  border-radius: 14px;
+  background: rgb(65 237 152 / 0.05);
+  color: #012d10;
+  font-size: clamp(16px, 1.2vw, 21px);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.done p {
+  max-width: none;
+  margin: 0;
+}
+
+.tick {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: #41ed98;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+}
+
+.addr {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 28px;
+  margin-top: clamp(28px, 2.8vw, 48px);
+  font-size: clamp(14px, 1vw, 17px);
+}
+
+.more a {
+  color: #013f17;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #41ed98;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.more a::after {
+  content: none;
+}
+
+.hidden,
+.trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.trap {
+  left: -9999px;
+}
+
+/* Entrance: what the eye reads, in order — the wordmark, the headline (its
+   marker drawing in after it), the line, the field, the way out. */
+@media (prefers-reduced-motion: no-preference) {
+  .top,
+  .title,
+  .lede,
+  .form,
+  .more {
+    animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .title {
+    animation-delay: 0.1s;
+  }
+
+  .lede {
+    animation-delay: 0.24s;
+  }
+
+  .form {
+    animation-delay: 0.36s;
+  }
+
+  .more {
+    animation-delay: 0.5s;
+  }
+
+  .mark::after {
+    animation: draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) 0.6s both;
+  }
+
+  .done {
+    animation: settle 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tick {
+    stroke-dashoffset: 24;
+    animation: tick 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Phones: the field over the button, both the full width. */
+@media (max-width: 760px) {
+  .top {
+    padding: 18px 6vw;
+  }
+
+  .body {
+    width: calc(100% - 12vw);
+    padding-bottom: 6vh;
+  }
+
+  .title {
+    font-size: clamp(34px, 10vw, 52px);
+  }
+
+  .form {
+    flex-direction: column;
+  }
+
+  .field,
+  .go {
+    flex: none;
+    width: 100%;
+  }
+}

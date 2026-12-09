@@ -20,6 +20,7 @@ Deployed as a **Docker** app via **Dokploy** on a VPS, auto-deploying on push to
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Optional            | Microsoft Clarity project id. Analytics load only in production when set. |
 | `NEXT_PUBLIC_UMAMI_SRC`          | Optional (pair)     | Full URL of the Umami tracker script.                               |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID`   | Optional (pair)     | Umami website id (UUID). Required together with `NEXT_PUBLIC_UMAMI_SRC`. |
+| `INVITE_WEBHOOK_URL`             | Recommended         | Where /founders and /affiliates send each invite request (JSON POST: `email`, `role`, `at`, plus `text`/`content` for Slack/Discord). Server-side, read at run time. Unset: requests only reach the server log. |
 
 > `NEXT_PUBLIC_*` values are inlined at **build time**. Dokploy rebuilds the
 > image on deploy, so changing them and redeploying is sufficient.
@@ -37,4 +38,5 @@ first-party and ad-blocker resilient.
 - The image is a multi-stage build on `node:22-alpine` using Next's
   `output: "standalone"` — only the minimal server, `.next/static`, and `public`
   are shipped, and it runs as a non-root user.
-- No secrets are required; every variable is public (`NEXT_PUBLIC_*`).
+- Every variable is public (`NEXT_PUBLIC_*`) except `INVITE_WEBHOOK_URL`, which
+  stays on the server — treat it as a secret (anyone holding it can post).

@@ -1,5 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import AffiliatesInvite from "@/app/affiliates/page";
+import FoundersInvite from "@/app/founders/page";
 import Home from "@/app/page";
 import { coverPlacement, HERO_PHOTOS, subjectLeft } from "@/lib/hero-photo";
 import { siteConfig } from "@/lib/site-config";
@@ -18,7 +20,9 @@ describe("landing page smoke test", () => {
 
     const start = container.querySelector("[data-hero] a");
     expect(start).toHaveTextContent("Start");
-    expect(start).toHaveAttribute("href", siteConfig.founderUrl);
+    // invite only for now (owner): the calls to action lead to the
+    // invite pages, not the app
+    expect(start).toHaveAttribute("href", siteConfig.founderInvite);
     expect(container.querySelector("[data-hero-logo]")).toHaveAttribute(
       "alt",
       "Proovd",
@@ -88,8 +92,8 @@ describe("landing page smoke test", () => {
     ]);
     expect(links).toEqual([
       ["Contact us", "mailto:support@proovd.co"],
-      ["Got an audience?", siteConfig.affiliateUrl],
-      ["Jump in", siteConfig.founderUrl],
+      ["Got an audience?", siteConfig.affiliateInvite],
+      ["Jump in", siteConfig.founderInvite],
     ]);
     // the wordmark that flies into the bar
     expect(nav?.querySelector("[data-nav-logo]")).toBeInTheDocument();
@@ -153,5 +157,29 @@ describe("hero photo geometry", () => {
     expect(subjectLeft(edge, 0, 0.4)).toBe(1); // the wall above his head
     expect(subjectLeft(edge, 0.6, 0.65)).toBeCloseTo(0.503);
     expect(subjectLeft(edge, 0.9, 0.93)).toBeCloseTo(0.335);
+  });
+});
+
+describe("the invite pages", () => {
+  it.each([
+    ["founders", FoundersInvite, "/affiliates", siteConfig.founderUrl],
+    ["affiliates", AffiliatesInvite, "/founders", siteConfig.affiliateUrl],
+  ] as const)("/%s asks for an email", (who, Page, other, signIn) => {
+    const { container, getByRole, getByLabelText } = render(<Page />);
+    expect(getByRole("heading", { level: 1 })).toHaveTextContent(
+      `Proovd is currently invite only for ${who}.`,
+    );
+    expect(container).toHaveTextContent("We’re not being pretentious");
+    expect(getByLabelText("Your email")).toHaveAttribute("type", "email");
+    expect(
+      getByRole("button", { name: "Request my invite" }),
+    ).toBeInTheDocument();
+    expect(getByRole("link", { name: /this way/ })).toHaveAttribute(
+      "href",
+      other,
+    );
+    expect(
+      getByRole("link", { name: "Already invited? Sign in" }),
+    ).toHaveAttribute("href", signIn);
   });
 });
