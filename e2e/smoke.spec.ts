@@ -25,7 +25,7 @@ test("landing page loads: 200, lang=en, title, <main>, single h1", async ({
 test("the loader reaches 100%, lifts, and hands the photo to the hero", async ({
   page,
 }) => {
-  await page.goto("/test");
+  await page.goto("/");
   await waitForHero(page);
   await expect(page.locator("[data-loader-count]")).toHaveText("100%");
   // it waited for everything below the fold too: every section asset had
@@ -54,8 +54,6 @@ test("the loader reaches 100%, lifts, and hands the photo to the hero", async ({
   ).toBeGreaterThan(0);
 });
 
-// The full landing page is at /test (owner); proovd.co holds its loader at
-// 90% (the last test below). The page tests run against /test.
 // "The text never goes onto his face, at any screen size": hero.tsx checks
 // every word, the logo and the button against his measured silhouette and
 // publishes the verdict as data-clear.
@@ -79,7 +77,7 @@ const SIZES = [
 for (const [width, height] of SIZES) {
   test(`type stays off his face at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/test");
+    await page.goto("/");
     await waitForHero(page);
     await expect(page.locator("[data-hero]")).toHaveAttribute(
       "data-clear",
@@ -106,7 +104,7 @@ test("the navbar stays away over the hero and arrives once you scroll past", asy
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/test");
+  await page.goto("/");
   await waitForHero(page);
   const nav = page.locator("[data-nav]");
   await expect(nav).not.toHaveAttribute("data-active", /.*/);
@@ -134,7 +132,7 @@ test("the navbar stays away over the hero and arrives once you scroll past", asy
 
 test("each section plays its entrance when it arrives", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/test");
+  await page.goto("/");
   await waitForHero(page);
 
   // Statement: the reveal plays by itself; every letter lands as text, and
@@ -324,7 +322,7 @@ test.describe("on a phone", () => {
   test("scrolls natively, steps How it works one card per swipe", async ({
     page,
   }) => {
-    await page.goto("/test");
+    await page.goto("/");
     await waitForHero(page);
     // the owner's order: How it works, the visuals (Guides), How payments
     // work, then Customer intelligence
@@ -440,29 +438,16 @@ test.describe("on a phone", () => {
   });
 });
 
-test("proovd.co holds the loader at 90%; the full page lives at /test", async ({
+test("proovd.co is the full page, indexable; /test is gone", async ({
   page,
 }) => {
   await page.goto("/");
-  const count = page.locator("[data-loader-count]");
-  await expect(count).toHaveText("90%", { timeout: 20_000 });
-  await page.waitForTimeout(3000);
-  await expect(count).toHaveText("90%");
-  await expect(page.locator("[data-loader]")).toBeVisible();
-  await expect(page.locator("[data-hero]")).not.toHaveAttribute(
-    "data-ready",
-    /.*/,
-  );
-  // the home page stays indexable; /test (the full page) is kept out
   await expect(page.locator('meta[name="robots"]')).not.toHaveAttribute(
     "content",
     /noindex/,
   );
-  await page.goto("/test");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    /noindex/,
-  );
+  const gone = await page.goto("/test");
+  expect(gone?.status()).toBe(404);
 });
 
 test("emits SEO metadata and structured data in the production HTML", async ({

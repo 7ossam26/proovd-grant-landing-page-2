@@ -451,3 +451,10 @@
     padding-block: 0;
   }
 }
+/* phones: a little less room before the footer (owner: "a bit less space
+   above it, just a tiny bit") — 128px under the cards, was 152 */
+@media (max-width: 899px) {
+  #faq .mobile {
+    padding-bottom: 72px;
+  }
+}

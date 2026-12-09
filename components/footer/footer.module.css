@@ -111,10 +111,13 @@
   }
 }
 
-/* Phones: two columns, the same reading order down each row. */
+/* Phones: two columns, the same reading order down each row. Owner:
+   "round the footer more … a bit taller" — 44px corners (were 28), more
+   room above the links, before the wordmark and under the ©. */
 @media (max-width: 760px) {
   .footer {
-    padding: 44px 6vw 20px;
+    padding: 58px 6vw 30px;
+    border-radius: 44px 44px 0 0;
   }
 
   .links {
@@ -130,6 +133,6 @@
   }
 
   .markLine {
-    margin-top: 48px;
+    margin-top: 58px;
   }
 }

@@ -32,9 +32,9 @@ export default function Home() {
   return (
     <>
       <JsonLd schema={structuredData} />
-      {/* owner: proovd.co shows the loader, held at 90%; the full landing
-          page lives at /test */}
-      <Landing loaderHoldAt={90} />
+      {/* owner (2026-12-09): proovd.co is the full page, live (it held its
+          loader at 90% for a while, with the page at /test — now gone) */}
+      <Landing />
     </>
   );
 }

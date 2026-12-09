@@ -95,9 +95,9 @@ function canPlayMp4() {
 }
 
 /**
- * `holdAt` (the /test page): the count follows real progress up to that
- * percentage and stops there; the cover never lifts and the page behind
- * doesn't scroll — the loader on its own, for looking at.
+ * `holdAt` (unused now; proovd.co once showed only this): the count
+ * follows real progress up to that percentage and stops there; the cover
+ * never lifts and the page behind doesn't scroll — the loader on its own.
  */
 export function Loader({ holdAt }: { holdAt?: number } = {}) {
   const [phase, setPhase] = useState<Phase>("loading");

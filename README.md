@@ -11,8 +11,8 @@ letter reveal, How it works (a drag carousel; on phones a swipe moves one
 card), Customer intelligence (the page holds while its story plays),
 Guides (on phones before Customer intelligence), Pricing (the card grows
 as you scroll to it), Founder FAQs, then the footer. Four sections are ports of the owner's own HTML builds; Pricing is
-built from their screenshot and Figma values (see CLAUDE.md). For now,
-proovd.co holds its loader at 90% and the full page lives at `/test`.
+built from their screenshot and Figma values (see CLAUDE.md). proovd.co serves
+the full page.
 
 ## Stack
 
