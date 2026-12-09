@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   coverPlacement,
   currentPosture,
@@ -51,6 +51,22 @@ export function Hero() {
   // within `clear` px of him — or leave the hero — shrinks the whole group
   // uniformly via --fit until nothing does. At the design sizes it stays 1.
   // The result is published as data-fit / data-clear for the e2e check.
+  // The scroll arrow leaves as soon as the visitor scrolls (owner: "make
+  // the arrow animate out when you scroll"), and stays gone. Scrolled
+  // before it showed, it simply never appears.
+  useEffect(() => {
+    const cue = rootRef.current?.querySelector<HTMLElement>("[data-hero-cue]");
+    if (!cue) return;
+    const onScroll = () => {
+      if (window.scrollY < 8) return;
+      window.removeEventListener("scroll", onScroll);
+      const shown = Number(getComputedStyle(cue).opacity) > 0.5;
+      cue.dataset.gone = shown ? "out" : "early";
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;

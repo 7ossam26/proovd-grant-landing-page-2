@@ -291,7 +291,7 @@
   left: 0;
   right: 0;
   bottom: calc(3.3 * var(--hu));
-  width: calc(6.3 * var(--hu));
+  width: calc(5.7 * var(--hu)); /* owner: "a bit smaller on desktop" (was 6.3) */
   margin: 0 auto;
   padding: 0;
   border: 0;
@@ -329,6 +329,36 @@
   animation: hero-bob 0.8s ease-in-out 2.6s infinite alternate;
 }
 
+/* scrolled: it drops away and fades (hero.tsx), and stays gone */
+.hero .cue[data-gone] {
+  pointer-events: none;
+}
+
+.hero .cue[data-gone="out"] {
+  animation: hero-cue-out 0.35s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+.hero .cue[data-gone="early"] {
+  animation: none;
+  visibility: hidden;
+}
+
+.hero .cue[data-gone] svg {
+  animation: none;
+}
+
+@keyframes hero-cue-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(1.6 * var(--hu))) scale(0.8);
+  }
+}
+
 @keyframes hero-bob {
   to {
     transform: translateY(var(--bob));
@@ -342,7 +372,7 @@
     left: auto;
     right: calc(4 * var(--hu));
     bottom: calc(5.2 * var(--hu));
-    width: calc(10.4 * var(--hu));
+    width: calc(11.6 * var(--hu)); /* owner: "a bit bigger on phone" (was 10.4) */
     margin: 0;
   }
 }
