@@ -6,6 +6,7 @@ import { Hero } from "@/components/hero";
 import { HowItWorks } from "@/components/how-it-works/how-it-works";
 import { Loader } from "@/components/loader";
 import { Nav } from "@/components/nav/nav";
+import { Payments } from "@/components/payments/payments";
 import { Pricing } from "@/components/pricing/pricing";
 import { Statement } from "@/components/statement/statement";
 import { Chapter } from "@/components/story/chapter";
@@ -24,8 +25,8 @@ export function Landing({ loaderHoldAt }: { loaderHoldAt?: number }) {
       <Nav />
       {/* Chapters (components/story): every element inside plays its own
           entrance when it is on screen, and its exit as it leaves. The
-          owner's order; on phones the visuals section (Guides) comes before
-          Customer intelligence (CSS order — the DOM is the desktop order). */}
+          owner's order (2026-12-09): How it works → the visuals (Guides) →
+          How payments work, then Customer intelligence. */}
       <main>
         <Chapter theme="photo" order={1} layer={2}>
           <Hero />
@@ -36,16 +37,19 @@ export function Landing({ loaderHoldAt }: { loaderHoldAt?: number }) {
         <Chapter theme="light" order={3}>
           <HowItWorks />
         </Chapter>
-        <Chapter theme="light" order={4} phoneOrder={5}>
-          <CustomerIntelligence />
-        </Chapter>
-        <Chapter theme="light" order={5} phoneOrder={4}>
+        <Chapter theme="light" order={4}>
           <Guides />
         </Chapter>
+        <Chapter theme="dark" order={5}>
+          <Payments />
+        </Chapter>
         <Chapter theme="light" order={6}>
-          <Pricing />
+          <CustomerIntelligence />
         </Chapter>
         <Chapter theme="light" order={7}>
+          <Pricing />
+        </Chapter>
+        <Chapter theme="light" order={8}>
           <Faq />
         </Chapter>
       </main>

@@ -1,0 +1,521 @@
+/* How payments work — the owner's "How payments work - in motion.html"
+   (2026-12-09), ported 1:1. Plain global CSS like the other ported sections,
+   every rule scoped under #payments (the original styled :root, html, body
+   and bare strong/h2/h3/p). Its design notes, kept from the original: */
+/* VOICE   the How payments work copy word for word (v14), as layout 5 (In motion) sets it
+   IDEA    layout 5 redrawn in the Founder dashboard's own language (2026-12-09): each beat beside the real piece of
+           Proovd it is about, which plays once you reach it. The goal is Money Raised's blue Progress card, its row of
+           bars lighting up to the goal; the $3 is the plans step's own cards with their "$3 Preorder" button; getting
+           paid is the homepage's chart panel (its Views and Clicks bars; 2026-12-09 the owner: "use the other chart"),
+           here what was made each day from launch, $938 over the first four days
+   COLOUR  night #000a04 (the owner's), white #fafafa, sentences #cdcecd (the owner's, 2026-12-09; first the dashboard's grey for words on dark); each piece keeps the
+           app's own colours (Progress #53afff / #defafc, plan cards #fcfffd ringed #b9d8c8, chart #001407, #d2fbc2, #41ed98)
+   TYPE    Satoshi only: 500 for headlines and figures, 450 for sentences; the pieces keep the app's weights
+   LAYOUT  laptops: the header's headline left and sentence right, then each beat's words left and its piece right;
+           phones: words, then the piece, one beat after another
+   MOTION  GSAP, the app's own: Progress rises, its bars spring up and a light runs along them to the goal; the plan
+           cards rise, the pick moves to Pro and its button is pressed; the day bars rise one after another and the week's
+           figure counts up. Laptops: point at a plan to pick it; point at a day (or tap it) to bring it forward */
+
+/* The page chrome the original put on html/body, on the section. */
+#payments {
+  background: var(--night);
+  color: var(--ink);
+  font:
+    450 17px / 1.5 Satoshi,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+/* Host-page guards: proovd.css styles bare h1–h6 (weight 900, title colour,
+   margins) and p (margin, max-width: var(--measure)); the original's page
+   had none of that. Its own rules below are more specific and win. */
+#payments :is(h2, h3, h4, p) {
+  margin: 0;
+  max-width: none;
+  color: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+/* proovd.css has a .stat of its own (padding 24/32, rounded) — not this one */
+#payments .stat {
+  padding: 0;
+  border-radius: 0;
+}
+
+#payments {
+  color-scheme: dark;
+  --night: #000a04;
+  --ring: rgb(250 250 250 / 8%);
+  --ink: #fafafa;
+  --soft: #cdcecd;
+  --quiet: #cdcecd;
+  --mint: #41ed98;
+}
+#payments * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+/* Every sentence, its bold words and the fine print in #cdcecd; only the titles are white (the owner, 2026-12-09). */
+#payments strong {
+  color: inherit;
+  font-weight: 500;
+}
+
+#payments .wrap {
+  width: min(1240px, 100% - 2 * max(20px, 5vw));
+  margin: 0 auto;
+  padding: clamp(44px, 7vw, 100px) 0 clamp(56px, 8vw, 120px);
+}
+#payments .head h2 {
+  margin: 0;
+  max-width: 13em;
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+#payments .lede {
+  margin: 16px 0 0;
+  max-width: 26em;
+  color: var(--soft);
+  font-size: clamp(18px, 1.55vw, 21px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+#payments .rows {
+  display: grid;
+  gap: clamp(64px, 8vw, 120px);
+  margin-top: clamp(48px, 6vw, 96px);
+}
+#payments .row {
+  display: grid;
+  gap: 26px;
+  align-items: center;
+}
+#payments .row h3 {
+  margin: 0;
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+#payments .row .words p {
+  margin: 12px 0 0;
+  max-width: 30em;
+  color: var(--soft);
+  font-size: clamp(17.5px, 1.4vw, 19.5px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#payments .fine {
+  margin: clamp(48px, 6vw, 80px) 0 0;
+  color: var(--quiet);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* A piece's words sit on their baselines, as the dashboard's Copy places them (baseline .881em down), and never under 13px. */
+#payments .cp {
+  --fs: calc(var(--s) * var(--k));
+  position: absolute;
+  margin: 0;
+  font-size: var(--fs);
+  font-weight: var(--w, 700);
+  line-height: 1;
+  white-space: nowrap;
+  top: calc(var(--b) * var(--k) - 0.881 * var(--fs));
+  left: calc(var(--x, 0) * var(--k));
+}
+#payments .cp.small {
+  --fs: max(13px, calc(var(--s) * var(--k)));
+}
+#payments .cp.mid {
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+#payments .cp.end {
+  left: auto;
+  right: calc(var(--r) * var(--k));
+}
+
+/* 1 · Progress: Money Raised's blue card, in its own units (1232.5 × 842): a white panel with the news, the figures
+   either side, and a row of 62 bars cut by the card's edge. The dashboard puts the goal at the 55th; here the goal is
+   hit, 100%, so the light runs the whole row to the edge (the owner, 2026-12-09). */
+#payments .prog {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 1232.5 / 842;
+  border-radius: clamp(20px, 2.4vw, 30px);
+  overflow: hidden;
+  background: #53afff;
+  color: #defafc;
+}
+#payments .prog-in {
+  --k: calc(100cqw / 1232.5);
+  position: absolute;
+  inset: 0;
+}
+#payments .prog-panel {
+  position: absolute;
+  left: calc(58 * var(--k));
+  top: calc(45 * var(--k));
+  width: calc(1102 * var(--k));
+  height: calc(306 * var(--k));
+  border-radius: calc(44 * var(--k));
+  background: #fafafa;
+  color: #53afff;
+}
+#payments .prog-bars {
+  position: absolute;
+  left: calc(7.25 * var(--k));
+  top: calc(671.9 * var(--k));
+  height: calc(130 * var(--k));
+}
+#payments .prog-bars i {
+  position: absolute;
+  left: calc(var(--i) * 20.06 * var(--k));
+  top: 0;
+  width: calc(12 * var(--k));
+  height: calc(130 * var(--k));
+  border-radius: calc(6 * var(--k));
+  background: #2b82ce;
+  transform-origin: 50% 100%;
+}
+#payments .prog-bars i.lit {
+  background: #defafc;
+}
+
+/* 2 · Plans: the plans step's own cards (PlansPreview), the picked one ringed in mint with a mint button. Phones show
+   the picked one alone, at the size a phone shows it. */
+#payments .plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#payments .plan {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 20px 18px;
+  border-radius: 22px;
+  background: #fcfffd;
+  color: #00452a;
+  box-shadow: inset 0 0 0 1px #b9d8c8;
+  transition: box-shadow 0.35s;
+}
+#payments .plan:not(.pro) {
+  display: none;
+}
+#payments .plan.on {
+  box-shadow: inset 0 0 0 2px #41ed98;
+}
+#payments .plan strong {
+  color: inherit;
+  font-weight: 500;
+}
+#payments .plan h4 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+#payments .price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  margin-top: 12px;
+}
+#payments .price strong {
+  font-size: 46px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+#payments .price .per {
+  margin-left: -6px;
+  font-size: 17px;
+  font-weight: 500;
+}
+#payments .price .pp {
+  flex-basis: 100%;
+  color: #505b58;
+  font-size: 14px;
+}
+#payments .feats {
+  flex: 1;
+  margin: 20px 0 22px;
+}
+#payments .feats p {
+  margin: 0 0 12px;
+  color: #505b58;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#payments .feats ul {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#payments .feats li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+/* Proovd's own check mark (components/CheckMark.tsx): the owner's drawing, filled, with no circle behind it. */
+#payments .chk {
+  flex: none;
+  display: block;
+  width: 19px;
+  height: auto;
+  margin-top: 0.2em;
+}
+/* One mint shape, its edge the same mint, so it has no outline (the owner, 2026-12-09). */
+#payments .chk .edge,
+#payments .chk .in {
+  fill: #41ed98;
+}
+#payments .buy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #001407;
+  color: #fafafa;
+  font-size: 17px;
+  font-weight: 500;
+  transition: background-color 0.35s;
+}
+#payments .plan.on .buy {
+  background: #41ed98;
+}
+#payments .buy .ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 55%);
+  opacity: 0;
+  pointer-events: none;
+}
+#payments .later {
+  margin: 12px 0 0;
+  color: #505b58;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* 3 · The chart panel: the homepage's bars in its deep green, here what was made each day from launch. A pale green
+   bar with a mint one glowing inside it, the day's figure over it, as the dashboard draws them; laid out at the plot's
+   real size, every inset scaled from the dashboard's 90-wide bar by --q. */
+#payments .money {
+  display: grid;
+  gap: 18px;
+  padding: 22px 18px 16px;
+  border-radius: clamp(20px, 2.4vw, 30px);
+  background: #001407;
+  box-shadow: inset 0 0 0 1.5px var(--ring);
+  color: #fafafa;
+}
+#payments .stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#payments .made {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: clamp(34px, 3.4vw, 46px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+#payments .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border: 1px solid #34c27b;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+#payments .pill svg {
+  width: 15px;
+  height: 11px;
+  fill: none;
+  stroke: #41ed98;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#payments .plot {
+  position: relative;
+  height: clamp(210px, 26vw, 290px);
+  margin: 40px 0 28px;
+  touch-action: pan-y;
+}
+#payments .yaxis,
+#payments .base {
+  position: absolute;
+  pointer-events: none;
+}
+#payments .yaxis {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(250 250 250 / 52%);
+}
+#payments .base {
+  bottom: 0;
+  height: 1px;
+  background: rgb(250 250 250 / 62%);
+}
+#payments .bar {
+  position: absolute;
+  bottom: 0;
+  border-radius: calc(2.74px * var(--q));
+  background: #d2fbc2;
+  box-shadow: inset 0 0 calc(7.2px * var(--q)) rgb(255 255 255 / 85%);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.18s,
+    filter 0.18s;
+}
+#payments .bar i {
+  position: absolute;
+  left: calc(16.6px * var(--q));
+  right: calc(16.6px * var(--q));
+  top: min(calc(18.4px * var(--q)), calc(var(--h) * 0.19));
+  bottom: min(calc(10px * var(--q)), calc(var(--h) * 0.16));
+  border-radius: calc(2.74px * var(--q));
+  background: #41ed98;
+  box-shadow:
+    inset 0 calc(2.66px * var(--q)) calc(4.1px * var(--q))
+    rgb(255 255 255 / 40%),
+    inset calc(6.64px * var(--q)) 0 calc(6.7px * var(--q))
+    rgb(255 255 255 / 65%),
+    inset calc(-6.64px * var(--q)) 0 calc(6.7px * var(--q))
+    rgb(255 255 255 / 65%),
+    inset 0 calc(-3.3px * var(--q)) calc(11.2px * var(--q))
+    rgb(255 255 255 / 71%);
+}
+#payments .val,
+#payments .tick,
+#payments .date {
+  position: absolute;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#payments .val {
+  color: #fafafa;
+  font-weight: 700;
+  transform: translate(-50%, -100%);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.18s;
+}
+#payments .tick {
+  color: #edf9f0;
+  transform: translate(-100%, -50%);
+}
+#payments .date {
+  top: calc(100% + 12px);
+  color: #c9d6cd;
+  font-weight: 500;
+  transform: translateX(-50%);
+}
+/* Pointing at a day brings it forward and sets the rest back, as the dashboard's bars do. */
+#payments .plot.has-hot :is(.bar, .val):not(.hot) {
+  opacity: 0.35;
+}
+#payments .bar.hot {
+  filter: brightness(1.08) saturate(1.15);
+}
+
+@media (min-width: 900px) {
+  #payments .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    column-gap: 56px;
+    align-items: end;
+  }
+  #payments .lede {
+    margin: 0;
+    padding-bottom: 0.25em;
+  }
+  #payments .row {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    column-gap: clamp(40px, 6vw, 96px);
+  }
+  #payments .plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #payments .plan:not(.pro) {
+    display: flex;
+  }
+  #payments .plan {
+    padding: 18px 16px 16px;
+    border-radius: 20px;
+  }
+  #payments .plan h4 {
+    font-size: 18px;
+  }
+  #payments .price strong {
+    font-size: clamp(34px, 3vw, 42px);
+  }
+  #payments .price .per {
+    font-size: 15px;
+  }
+  #payments .price .pp {
+    font-size: 12.5px;
+  }
+  #payments .feats {
+    margin: 16px 0 18px;
+  }
+  #payments .feats p {
+    font-size: 13px;
+  }
+  #payments .feats li {
+    font-size: 14px;
+    gap: 8px;
+  }
+  #payments .chk {
+    width: 16px;
+  }
+  #payments .buy {
+    height: 44px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+  #payments .later {
+    font-size: 12px;
+  }
+  #payments .money {
+    padding: 28px 28px 20px;
+    gap: 22px;
+  }
+}

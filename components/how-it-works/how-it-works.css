@@ -11,7 +11,7 @@
 
 .hiw {
   --hiw-page: #fcfcfc; /* owner: all white backgrounds #FCFCFC (was #fafafa) */
-  --hiw-card: #f7f7f7;
+  --hiw-card: #f6f6f7; /* owner (was #f7f7f7) */
   --hiw-ink: #011e0b;
   --hiw-pill-track: #efefef;
   --hiw-pill-active: #dcdcdc;
@@ -151,8 +151,10 @@
 .hiw-card__space--bottom {
   flex: 46.45 1 0;
 }
+/* owner: the videos "a bit bigger on desktop" — ~13% over the original's
+   48cqw / 46.97cqh (phones keep their own rule below) */
 .hiw-tv {
-  width: min(48cqw, calc(46.97cqh * var(--hiw-tv-ratio)));
+  width: min(54cqw, calc(53cqh * var(--hiw-tv-ratio)));
   aspect-ratio: var(--hiw-shape-w) / var(--hiw-shape-h);
   pointer-events: none;
   flex: none;

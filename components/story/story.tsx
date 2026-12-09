@@ -40,7 +40,8 @@
  *                 (data-out="fade": opacity only).
  * - [data-cue]    the component animates it itself: it gets "cue:in"
  *                 ({ from, delay }) and "cue:out" ({ to }) events.
- * Optional on any: data-rank (default 1), data-after (s), data-delay (s),
+ * Optional on any: data-keep (plays its entrance, never leaves — How it
+ * works' pill, owner), data-rank (default 1), data-after (s), data-delay (s),
  * data-line (the arrive line, a share of the screen height).
  *
  * It also writes <html data-nav-theme> (photo / dark / light: what is under
@@ -200,6 +201,7 @@ type Cue = {
   arrived: boolean;
   present: boolean;
   seen: boolean;
+  keep: boolean;
   anim?: gsap.core.Animation;
 };
 
@@ -238,6 +240,7 @@ export function Story() {
             arrived: false,
             present: true,
             seen: false,
+            keep: el.hasAttribute("data-keep"),
           };
         };
         for (const el of document.querySelectorAll<HTMLElement>("[data-words]"))
@@ -345,8 +348,10 @@ export function Story() {
               if (c.state !== "in") ins.push(c);
             } else {
               const side: Side = c.present ? "below" : "above";
-              if (c.state === "in") leave(c, side);
-              else c.state = side;
+              // a kept cue (data-keep) stays once it has come in
+              if (c.state === "in") {
+                if (!c.keep) leave(c, side);
+              } else c.state = side;
             }
           }
           pending.clear();

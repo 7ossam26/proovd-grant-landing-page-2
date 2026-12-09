@@ -280,6 +280,15 @@ html[data-cabinet-entry] .gd-intro {
     left: 0.875%;
     width: 100%;
   }
+  /* owner: on phones the drawers don't take taps — opening them got in
+     the way of scrolling. Touches go straight through to the page (the
+     ready art and its drawer buttons switch pointer events back on, so
+     everything inside is switched off too). */
+  #cabinet-art,
+  #cabinet-art[data-ready],
+  #cabinet-art * {
+    pointer-events: none !important;
+  }
 }
 /* Narrow desktops and tablets: the type sits at its minimum size here, so
    the copy gets the room the smaller cabinet leaves it (one line per

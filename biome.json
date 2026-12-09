@@ -52,7 +52,8 @@
         "components/how-it-works/how-it-works.css",
         "components/guides/guides.css",
         "components/customer-intelligence/customer-intelligence.css",
-        "components/faq/faq.css"
+        "components/faq/faq.css",
+        "components/payments/payments.css"
       ],
       "linter": {
         "rules": {

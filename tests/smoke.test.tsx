@@ -39,8 +39,9 @@ describe("landing page smoke test", () => {
       "Proovd",
       "statement",
       "how-it-works",
-      "ci",
       "guides",
+      "payments",
+      "ci",
       "pricing",
       "faq",
     ]);
@@ -49,6 +50,7 @@ describe("landing page smoke test", () => {
       "dark",
       "light",
       "light",
+      "dark",
       "light",
       "light",
       "light",

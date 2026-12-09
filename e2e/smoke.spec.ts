@@ -326,16 +326,17 @@ test.describe("on a phone", () => {
   }) => {
     await page.goto("/test");
     await waitForHero(page);
-    // the owner's phone order: How it works, the visuals (Guides), then
-    // Customer intelligence
+    // the owner's order: How it works, the visuals (Guides), How payments
+    // work, then Customer intelligence
     const order = await page.evaluate(() =>
-      ["#how-it-works", "#guides", "#ci"].map(
+      ["#how-it-works", "#guides", "#payments", "#ci"].map(
         (s) =>
           document.querySelector(s)?.getBoundingClientRect().top ?? Number.NaN,
       ),
     );
     expect(order[0]).toBeLessThan(order[1]);
     expect(order[1]).toBeLessThan(order[2]);
+    expect(order[2]).toBeLessThan(order[3]);
     // nothing on the page makes a touch scroll wait for JavaScript
     const cdp = await page.context().newCDPSession(page);
     const blocking = async () => {

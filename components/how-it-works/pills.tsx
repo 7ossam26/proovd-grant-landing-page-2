@@ -122,7 +122,17 @@ export function Pills({
   }));
 
   return (
-    <div className="hiw__controls" data-rise data-rank="3" data-after="0.3">
+    // owner: the pill comes in but doesn't animate out on scroll. It sits
+    // at the foot of a full-screen section, below the usual 88% arrive
+    // line, so it arrives as soon as it is on screen at all.
+    <div
+      className="hiw__controls"
+      data-rise
+      data-keep
+      data-line="1"
+      data-rank="3"
+      data-after="0.3"
+    >
       {title && (
         <span className="hiw__caption" aria-hidden="true">
           {title}
