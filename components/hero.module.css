@@ -277,8 +277,8 @@
 
 /* ── The scroll arrow (owner: "show up after one sec of waiting and
    animate up and down … screen centre on desktop"): the wordmark's own
-   colours (mint, its pale #D1FFBF outline), bottom centre — on phones
-   bottom right, as far in as the type is on the left. It pops in
+   colours (mint, its pale #D1FFBF outline), bottom right on every screen,
+   as far in as the type is on the left. It pops in
    half a second after the entrance has landed (the button lands ~1.5s
    in; owner: "0.5s instead of 1s"), then bobs. Owner: "taller and a bit
    thinner … the stroke a bit thicker" — ~35% taller, ~18% narrower, its
@@ -288,12 +288,13 @@
   --bob: calc(1 * var(--hu));
   position: absolute;
   z-index: 1;
-  left: 0;
-  right: 0;
+  /* owner: on the right on desktop too (it was bottom centre) — as far in
+     as the type is on the left */
+  right: calc(3.28 * var(--hu));
   bottom: calc(3.3 * var(--hu));
   /* owner: "a bit smaller on desktop" (was 6.3) */
   width: calc(5.7 * var(--hu));
-  margin: 0 auto;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -323,8 +324,8 @@
 
 .hero[data-ready] .cue {
   opacity: 1;
-  /* owner: in over 0.4s (was 0.6), out quicker still */
-  animation: hero-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) 2s both;
+  /* owner: 0.3s after the entrance lands (the button lands ~1.5s in) */
+  animation: hero-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.8s both;
 }
 
 .hero[data-ready] .cue svg {
@@ -371,12 +372,11 @@
   .cue {
     --bob: calc(2.4 * var(--hu));
     /* owner: on the right on phones (it was bottom left) */
-    left: auto;
     right: calc(4 * var(--hu));
     /* owner: a bit more room under it on phones (was 5.2) */
     bottom: calc(8 * var(--hu));
-    /* owner: "a bit bigger on phone" (was 10.4) */
-    width: calc(11.6 * var(--hu));
+    /* owner: "a bit bigger on phone", twice (10.4 → 11.6 → 13) */
+    width: calc(13 * var(--hu));
     margin: 0;
   }
 }

@@ -704,10 +704,13 @@ export function HowItWorks({
                   <p className="hiw-card__body">{lines(step.body)}</p>
                 </div>
                 <div className="hiw-card__space hiw-card__space--bottom" />
-                {/* owner: a hint at the very foot of each card */}
-                <p className="hiw-card__swipe" aria-hidden="true">
-                  swipe right →
-                </p>
+                {/* owner: a hint at the very foot of each card — not the
+                    last, where there is nothing further to swipe to */}
+                {k < steps.length - 1 && (
+                  <p className="hiw-card__swipe" aria-hidden="true">
+                    swipe right →
+                  </p>
+                )}
               </div>
             </article>
           ))}
