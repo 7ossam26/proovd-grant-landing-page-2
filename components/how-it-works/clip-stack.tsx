@@ -376,27 +376,38 @@ const backOut17 = gsap.parseEase("back.out(1.7)");
 
 const fileName = (src = "") => src.split("/").pop();
 
-/* Phones can refuse to start even a muted inline video without a gesture —
-   iPhones in Low Power Mode refuse all of them — and then the card used to
-   sit on its poster for good. A refused play() is queued here and retried
-   inside the visitor's next tap, swipe-end or key press, where the browser
-   allows it; one gesture retries every waiting clip. */
-const GESTURES = ["touchend", "click", "keydown"] as const;
-const waiting = new Set<() => void>();
-let armed = false;
-function retryOnGesture(fn: () => void) {
-  waiting.add(fn);
-  if (armed) return;
-  armed = true;
-  const fire = () => {
-    armed = false;
-    for (const ev of GESTURES) document.removeEventListener(ev, fire, true);
-    const list = [...waiting];
-    waiting.clear();
-    for (const f of list) f();
-  };
-  for (const ev of GESTURES) document.addEventListener(ev, fire, true);
+/* Phones can refuse to start even a muted inline video without a tap —
+   iPhones in Low Power Mode refuse every one — and then the clips waited for
+   a tap (owner: "the videos still don't autoplay sometimes, you have to
+   click them"). On the first refusal every stack switches to the same
+   footage as animated AVIFs (`clip.anim`, ~90–270 KB each, fetched one
+   clip ahead, only on such a phone), timed by the clip's own length, so
+   the cards play on with no tap — as the loader does with its crank. */
+let refused = false;
+const onRefused = new Set<() => void>();
+function markRefused() {
+  if (refused) return;
+  refused = true;
+  for (const f of [...onRefused]) f();
 }
+const animBlobs = new Map<string, Promise<Blob | null>>();
+function animBlob(src: string) {
+  let p = animBlobs.get(src);
+  if (!p) {
+    p = fetch(src)
+      .then((r) => (r.ok ? r.blob() : null))
+      .catch(() => null);
+    animBlobs.set(src, p);
+  }
+  return p;
+}
+/** A clip's stand-in clock: runs 0 → secs (the header, likes and voice
+ *  note read its time()), then calls done. A delayedCall would not do — its
+ *  time() stays 0 through the whole delay. */
+const clock = (secs: number, done: () => void) =>
+  gsap.to({}, { duration: secs, ease: "none", onComplete: done });
+/** How often a clip that should be playing but sits paused is restarted. */
+const WATCHDOG_MS = 800;
 
 function pickSources(clip: Clip, format: string) {
   let list = clip.sources;
@@ -447,6 +458,9 @@ export function ClipStack({
   const headers = useRef<(HTMLDivElement | null)[]>([]);
   const likeEls = useRef<(HTMLDivElement | null)[]>([]);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const anims = useRef<(HTMLImageElement | null)[]>([]);
+  const animUrl = useRef<string | null>(null);
+  const animToken = useRef(0);
   const run = useRef<Runner>({
     clip: 0,
     active: false,
@@ -487,11 +501,57 @@ export function ClipStack({
   const holdInstead = (k: number) => {
     killTimer();
     const secs = clips.length > 1 ? FALLBACK_HOLD.multi : FALLBACK_HOLD.single;
-    const timer = gsap.delayedCall(secs, () => ended(k));
+    const timer = clock(secs, () => ended(k));
     if (!run.current.playing) timer.pause();
     run.current.timer = timer;
   };
+  const clearAnim = () => {
+    animToken.current++;
+    anims.current.forEach((img, n) => {
+      if (img?.getAttribute("src")) img.removeAttribute("src");
+      layers.current[n]?.removeAttribute("data-anim");
+    });
+    if (animUrl.current) URL.revokeObjectURL(animUrl.current);
+    animUrl.current = null;
+  };
+  /** The clip as its animated image, on a timer of the clip's length (the
+   *  header, likes and voice note follow that timer). Each start takes a
+   *  fresh object URL of the downloaded image, so it plays from frame one —
+   *  the same URL again would join the animation where it already was. */
+  const playAnim = (k: number) => {
+    const r = run.current;
+    killTimer();
+    clearAnim();
+    const token = animToken.current;
+    const clip = clips[k];
+    const timer = clock(clip.secs, () => ended(k));
+    if (!r.playing) timer.pause();
+    r.timer = timer;
+    const next = clips[k + 1];
+    if (next) void animBlob(next.anim);
+    void animBlob(clip.anim).then((blob) => {
+      const img = anims.current[k];
+      const layer = layers.current[k];
+      const now = run.current;
+      if (!blob || !img || token !== animToken.current) return;
+      if (!now.active || now.clip !== k) return;
+      const url = URL.createObjectURL(blob);
+      animUrl.current = url;
+      img.onload = () => {
+        if (token !== animToken.current) return;
+        layer?.setAttribute("data-anim", "");
+        // the picture starts now: start the clock with it
+        timer.restart();
+        if (!run.current.playing) timer.pause();
+      };
+      img.src = url;
+    });
+  };
   const play = (k: number) => {
+    if (refused) {
+      playAnim(k);
+      return;
+    }
     const v = videos.current[k];
     if (!v) {
       holdInstead(k);
@@ -499,19 +559,17 @@ export function ClipStack({
     }
     const p = v.play();
     p?.catch?.((err: unknown) => {
+      const name = (err as { name?: string } | null)?.name;
+      // refused without a tap: every stack goes over to the images
+      if (name === "NotAllowedError") {
+        markRefused();
+        return;
+      }
+      // interrupted (a pause, a new source): the watchdog starts it again
+      if (name === "AbortError") return;
       const r = run.current;
       if (r.active && r.playing && r.clip === k && v.paused && !r.timer) {
         holdInstead(k);
-      }
-      if ((err as { name?: string } | null)?.name === "NotAllowedError") {
-        retryOnGesture(() => {
-          const now = run.current;
-          if (!now.active || !now.playing || now.clip !== k || !v.paused) {
-            return;
-          }
-          killTimer();
-          v.play()?.catch?.(() => holdInstead(k));
-        });
       }
     });
   };
@@ -531,6 +589,10 @@ export function ClipStack({
     videos.current.forEach((other, n) => {
       if (other && n !== k && !other.paused) other.pause();
     });
+    if (refused) {
+      playAnim(k);
+      return;
+    }
     if (!v || failedRef.current[k]) {
       holdInstead(k);
       return;
@@ -560,6 +622,7 @@ export function ClipStack({
         r.active = false;
         r.playing = false;
         killTimer();
+        clearAnim();
         for (const v of videos.current) {
           if (!v) continue;
           if (!v.paused) v.pause();
@@ -598,6 +661,32 @@ export function ClipStack({
     }),
     [],
   );
+
+  // Over to the images the moment any clip is refused (see `refused`); and
+  // a clip that should be playing but sits paused — its start interrupted
+  // by a pause or a new source, or stalled — is started again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reads refs only
+  useEffect(() => {
+    const toImages = () => {
+      for (const v of videos.current) if (v && !v.paused) v.pause();
+      const r = run.current;
+      if (r.active) playAnim(r.clip);
+    };
+    onRefused.add(toImages);
+    const watchdog = window.setInterval(() => {
+      const r = run.current;
+      if (!r.active || !r.playing || refused || r.timer) return;
+      const v = videos.current[r.clip];
+      if (v && !failedRef.current[r.clip] && v.paused && !v.ended) {
+        play(r.clip);
+      }
+    }, WATCHDOG_MS);
+    return () => {
+      onRefused.delete(toImages);
+      window.clearInterval(watchdog);
+      clearAnim();
+    };
+  }, []);
 
   const hasHeaders = clips.some((c) => c.creator);
   const hasLikes = clips.some((c) => c.creator?.likes);
@@ -807,6 +896,17 @@ export function ClipStack({
             <img
               className="hiw-tv__still"
               src={c.poster}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+            />
+            {/* the clip as an animated image, only where video is refused
+                (src set by playAnim) */}
+            <img
+              className="hiw-tv__anim"
+              ref={(el) => {
+                anims.current[k] = el;
+              }}
               alt=""
               aria-hidden="true"
               draggable={false}

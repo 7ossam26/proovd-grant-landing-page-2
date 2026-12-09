@@ -22,6 +22,11 @@ export type ClipSource = { codec: string; src: string; type: string };
 export type Clip = {
   sources: ClipSource[];
   poster: string;
+  /** The same footage as an animated AVIF, for phones that refuse to play
+   *  any video without a tap (clip-stack.tsx). */
+  anim: string;
+  /** The clip's length in seconds (the animated image keeps this clock). */
+  secs: number;
   creator?: Creator;
 };
 
@@ -65,6 +70,8 @@ const clip = (name: string, extra: Partial<Clip> = {}): Clip => ({
     },
   ],
   poster: `/videos/${name}.avif`,
+  anim: `/videos/${name}.anim.avif`,
+  secs: 4.03,
   ...extra,
 });
 
@@ -90,14 +97,14 @@ export const STEPS: Step[] = [
       "you think it’s good but It’s still early. No clue if",
       "anyone would pay.",
     ],
-    clips: [clip("hiw-1")],
+    clips: [clip("hiw-1", { secs: 5.03 })],
   },
   {
     id: "campaign",
     pill: "Campaign",
     title: "You tell us about it",
     body: ["We turn it into a campaign page, ready for", "pre-orders."],
-    clips: [clip("hiw-2")],
+    clips: [clip("hiw-2", { secs: 5.03 })],
     voice: {
       levels: LEVELS,
       fps: 30,
