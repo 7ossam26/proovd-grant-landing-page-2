@@ -107,8 +107,9 @@ export function mountFaq({ gsap, host, root }) {
 
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
-  const HEADSET = '<svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg>';
-  const BOOK = '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2z"/><path d="M12 6.5v13"/></svg>';
+  /* Owner (2026-12-09): the two cards' icons are the brand's mint stickers (public/assets/faq-*.webp) */
+  const HEADSET = '<img src="/assets/faq-help.webp" alt="" width="164" height="168" decoding="async">';
+  const BOOK = '<img src="/assets/faq-all.webp" alt="" width="202" height="168" decoding="async">';
   const CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>';
 
   /* Layout A, kept bare (2026-12-04, the owner: "i like A", then no top bar, no line under the headline, no previews

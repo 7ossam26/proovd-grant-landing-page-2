@@ -40,6 +40,7 @@
  *                 (data-out="fade": opacity only).
  * - [data-cue]    the component animates it itself: it gets "cue:in"
  *                 ({ from, delay }) and "cue:out" ({ to }) events.
+ * data-rise-phone picks a different variant on phones (≤760px).
  * Optional on any: data-keep (plays its entrance, never leaves — How it
  * works' pill, owner), data-rank (default 1), data-after (s), data-delay (s),
  * data-line (the arrive line, a share of the screen height).
@@ -226,13 +227,17 @@ export function Story() {
     let flushTimer = 0;
     try {
       if (!reduced) {
+        const onPhone = window.matchMedia("(max-width: 760px)").matches;
         const make = (el: HTMLElement, kind: Kind): Cue => {
           const d = el.dataset;
           return {
             el,
             kind,
             spans: kind === "words" ? splitWords(el) : [],
-            variant: kind === "rise" ? d.rise || "up" : (d.out ?? ""),
+            variant:
+              kind === "rise"
+                ? (onPhone && d.risePhone) || d.rise || "up"
+                : (d.out ?? ""),
             rest: kind === "rise" ? restOpacity(el) : 1,
             rank: Number(d.rank ?? (kind === "out" ? 2 : 1)),
             after: Number(d.after ?? GAP),

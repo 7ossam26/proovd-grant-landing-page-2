@@ -1,5 +1,6 @@
 import { siteConfig } from "@/lib/site-config";
 import styles from "./footer.module.css";
+import { FooterMotion } from "./footer-motion";
 
 /** The Proovd app (app.proovd.co) owns the policy pages. */
 const APP = "https://app.proovd.co";
@@ -12,8 +13,11 @@ const APP = "https://app.proovd.co";
  * page of its own there, so it goes to the app's Safety page (which sets
  * out the Stripe-aligned rules).
  *
- * Each piece is a cue (components/story): the links come up, then the
- * wordmark grows up into place, then the ©.
+ * Its entrance (footer-motion.tsx; owner: "from down to up … with
+ * personality … not glitchy on either device"): the panel slides up into
+ * place, the links pop up one after another, the wordmark springs up from
+ * its baseline, then the ©. It plays once and stays — no exit at the very
+ * bottom of the page, where an iPhone's bounce would flip it in and out.
  */
 const LINKS: { label: string; href: string }[] = [
   { label: "Sign up / Sign in", href: siteConfig.founderUrl },
@@ -28,28 +32,30 @@ const LINKS: { label: string; href: string }[] = [
 
 export function Footer() {
   return (
-    <footer className={styles.footer} data-footer>
-      <nav className={styles.links} aria-label="Footer" data-rise>
+    <footer className={styles.footer} data-footer data-cue data-keep>
+      <nav className={styles.links} aria-label="Footer">
         {LINKS.map((l) => (
           <a key={l.label} className={styles.link} href={l.href}>
             {l.label}
           </a>
         ))}
       </nav>
-      <img
-        className={styles.mark}
-        src="/assets/proovd-logo.svg"
-        alt="Proovd"
-        width={497}
-        height={103}
-        loading="lazy"
-        decoding="async"
-        data-rise="scale"
-        data-after="0.2"
-      />
-      <p className={styles.legal} data-rise="fade">
+      {/* the line the wordmark springs up through (clips only its foot) */}
+      <div className={styles.markLine}>
+        <img
+          className={styles.mark}
+          src="/assets/proovd-logo.svg"
+          alt="Proovd"
+          width={497}
+          height={103}
+          decoding="async"
+          data-fm="mark"
+        />
+      </div>
+      <p className={styles.legal} data-fm="legal">
         © {new Date().getFullYear()} Proovd
       </p>
+      <FooterMotion />
     </footer>
   );
 }

@@ -54,6 +54,9 @@ const EXIT = 0.3;
 /** The band's drop from behind the hero; the reveal starts as it lands. */
 const DROP_S = 0.8;
 const REVEAL_AT = 0.32;
+/** Phones play it all faster (owner, 2026-12-09: "animate in faster on
+ *  phone") — the drop, the reveal and the line under it. */
+const PHONE_PACE = 0.6;
 
 const words = HEAD.split(" ");
 
@@ -116,22 +119,24 @@ export function Statement() {
     gsap.set(band, { yPercent: -100 });
     gsap.set(subWords, { yPercent: 115 });
 
+    const phone = window.matchMedia("(max-width: 760px)");
     let tl: gsap.core.Timeline | null = null;
     const onIn = (e: Event) => {
       const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
       tl?.kill();
+      const pace = phone.matches ? PHONE_PACE : 1;
       tl = gsap.timeline({ delay });
       let at = 0;
       if ((gsap.getProperty(band, "yPercent") as number) < -0.5) {
         tl.fromTo(
           band,
           { yPercent: gsap.getProperty(band, "yPercent") as number },
-          { yPercent: 0, duration: DROP_S, ease: "expo.out" },
+          { yPercent: 0, duration: DROP_S * pace, ease: "expo.out" },
           0,
         );
-        at = REVEAL_AT;
+        at = REVEAL_AT * pace;
       }
-      const reveal = (1 - state.p) * total * BEAT;
+      const reveal = (1 - state.p) * total * BEAT * pace;
       tl.to(
         state,
         {

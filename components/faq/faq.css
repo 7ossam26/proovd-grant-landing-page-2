@@ -76,12 +76,19 @@
   outline: 2px solid var(--mint);
   outline-offset: 8px;
 }
+/* owner: the mint stickers, at a sticker's size (were 26px line icons) */
 #faq .ico {
   flex: none;
   display: block;
-  width: 26px;
-  height: 26px;
+  width: auto;
+  height: 48px;
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+#faq .ico img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: none;
 }
 #faq .ico svg {
   display: block;

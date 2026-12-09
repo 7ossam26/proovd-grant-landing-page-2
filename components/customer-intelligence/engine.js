@@ -65,6 +65,7 @@ const DESK = {
   charts: { sentiment: [776, 98, 0.5], reasons: [1385, 216, 0.62], tools: [1549, 460, 0.62], questions: [1385, 704, 0.62], breakdown: [849, 840, 0.62], notes: [313, 704, 0.62], backers: [149, 460, 0.62], buying: [313, 216, 0.62] },
   iw: 360, ih: 296, sentimentMode: 'cols', sentimentIw: 736,
   ring: ['sentiment', 'reasons', 'tools', 'questions', 'breakdown', 'notes', 'backers', 'buying'],
+  orbit: { rx: 700, ry: 380 },
 };
 const TABLET = {
   name: 'tablet', W: 600, H: 980, maxW: 720,
@@ -77,6 +78,7 @@ const TABLET = {
   charts: { buying: [29, 241, 0.4], sentiment: [149, 74, 0.4], reasons: [307, 74, 0.4], tools: [427, 241, 0.4], questions: [427, 621, 0.4], breakdown: [307, 788, 0.4], notes: [149, 788, 0.4], backers: [29, 621, 0.4] },
   iw: 360, ih: 296, sentimentMode: 'rows', sentimentIw: 360,
   ring: ['buying', 'sentiment', 'reasons', 'tools', 'questions', 'breakdown', 'notes', 'backers'],
+  orbit: { rx: 230, ry: 380 },
 };
 const PHONE = {
   name: 'phone', W: 390, H: 727, maxW: 460,
@@ -87,7 +89,10 @@ const PHONE = {
   V: 100, boost: 1.6, omega: 1.5, mask: 4.5, pilePitch: 30, nPile: 11,
   /* On an oval ring around the words (ellipse rx 150, ry 300). Owner: smaller (0.34 → 0.25), then "a bit bigger on
      mobile" (→ 0.30, 108 × 89 units): the same centres, the top and bottom pairs eased apart so they never touch. */
-  charts: { buying: [11, 176, 0.3], sentiment: [84, 44, 0.3], reasons: [198, 44, 0.3], tools: [271, 176, 0.3], questions: [271, 476, 0.3], breakdown: [198, 608, 0.3], notes: [84, 608, 0.3], backers: [11, 476, 0.3] },
+  charts: { buying: [3, 151, 0.36], sentiment: [60, 31, 0.36], reasons: [200, 31, 0.36], tools: [257, 151, 0.36], questions: [257, 486, 0.36], breakdown: [200, 617, 0.36], notes: [60, 617, 0.36], backers: [3, 486, 0.36] },
+  /* Owner, again: "add some space around this and make the charts bigger" (0.30 → 0.36, ~130 × 107 units) — the
+     side pairs sit ~45 units clear of the sentence; then "make them spin around it": see startOrbit(). */
+  orbit: { rx: 130, ry: 286 }, /* rx: the charts' sides stay on screen at the oval's widest */
   iw: 360, ih: 296, sentimentMode: 'rows', sentimentIw: 360,
   ring: ['buying', 'sentiment', 'reasons', 'tools', 'questions', 'breakdown', 'notes', 'backers'],
   /* Owner (2026-12-09): on phones the strands arc — the rows above bow up in the middle and those below bow down, an
@@ -920,7 +925,19 @@ function build(L) {
 
   const probe = t => { rec = []; tl.seek(t, false); render(); const out = rec; rec = null; return out; };
   const resolveAt = Object.fromEntries(Object.entries(plans).map(([k, p]) => [k, p.at]));
-  return { L, layers: [back, mid], tl, draw: render, size, faces, probe, quality, sentinel, resolveAt };
+  /* the sentence's own extent (its words, not the headline's box), padded — where an orbiting chart fades */
+  let textL = Infinity, textR = -Infinity;
+  for (const w of h2.querySelectorAll('.w')) { textL = Math.min(textL, w.offsetLeft); textR = Math.max(textR, w.offsetLeft + w.offsetWidth); }
+  const h2L = cx - L.head.w / 2;
+  const orbitKit = {
+    minis: L.ring.map(key => minis[key]).filter(Boolean),
+    cx, cy: L.head.cy, rx: L.orbit.rx, ry: L.orbit.ry,
+    band: {
+      left: (Number.isFinite(textL) ? h2L + textL : h2L) - 16, right: (Number.isFinite(textR) ? h2L + textR : h2L + L.head.w) + 16,
+      top: L.head.cy - h2.offsetHeight / 2 - 18, bottom: L.head.cy + h2.offsetHeight / 2 + 18,
+    },
+  };
+  return { L, layers: [back, mid], tl, draw: render, size, faces, probe, quality, sentinel, resolveAt, orbitKit };
 }
 
 /* ── Fit, play once, hold ─────────────────────────────────────────────────────────────────── */
@@ -950,6 +967,7 @@ function phoneLayout() {
       card: { ...PHONE.card, y: PHONE.card.y * f },
       rows: PHONE.rows.map(r => ({ ...r, y: r.y * f })),
       charts: Object.fromEntries(Object.entries(PHONE.charts).map(([k, [x, y, sc]]) => [k, [x, y * f, sc]])),
+      orbit: { ...PHONE.orbit, ry: PHONE.orbit.ry * f },
     };
     phoneLayouts.set(H, L);
   }
@@ -990,6 +1008,69 @@ function watchStart() {
 function finished() {
   if (io) io.disconnect();
   hooks.done();
+  startOrbit();
+}
+/* Owner (2026-12-09): the charts "spin around" the sentence once the story has told it. Each eases from where the
+   story left it onto an oval around the words, into an evenly spaced slot measured along the oval (so however the
+   oval bends, neighbours never touch), and they all travel it at one speed — a full turn in 44s. Where a chart would
+   cross the sentence's band it fades and shrinks a little, so the words always stay clear. Transforms and opacity
+   only; it rests while the section is off screen. */
+let orbitTick = null, orbitIO = null, orbitOn = false;
+function stopOrbit() {
+  if (orbitTick) gsap.ticker.remove(orbitTick);
+  orbitTick = null;
+  if (orbitIO) orbitIO.disconnect();
+  orbitIO = null;
+}
+function startOrbit() {
+  if (reduce || !built || orbitTick || !built.orbitKit) return;
+  const { minis: list, cx, cy, rx, ry, band } = built.orbitKit;
+  if (!list.length) return;
+  const N = 720, S = new Float32Array(N + 1);
+  for (let i = 1; i <= N; i++) {
+    const a0 = ((i - 1) / N) * 2 * Math.PI, a1 = (i / N) * 2 * Math.PI;
+    S[i] = S[i - 1] + Math.hypot(rx * (Math.cos(a1) - Math.cos(a0)), ry * (Math.sin(a1) - Math.sin(a0)));
+  }
+  const P = S[N];
+  const thetaAt = d => {
+    const v = ((d % P) + P) % P;
+    let lo = 0, hi = N;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= v) lo = m; else hi = m; }
+    return ((lo + (v - S[lo]) / (S[hi] - S[lo] || 1)) / N) * 2 * Math.PI;
+  };
+  const arcOf = th => {
+    const u = ((((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI)) * N, i = Math.min(N - 1, Math.floor(u));
+    return S[i] + (S[i + 1] - S[i]) * (u - i);
+  };
+  const items = list.map(m => {
+    const w = m.box.offsetWidth, h = m.box.offsetHeight, x0 = m.origin.x + w / 2, y0 = m.origin.y + h / 2;
+    return { m, w, h, x0, y0, th0: Math.atan2((y0 - cy) / ry, (x0 - cx) / rx),
+      set: { x: gsap.quickSetter(m.box, 'x', 'px'), y: gsap.quickSetter(m.box, 'y', 'px'), o: gsap.quickSetter(m.box, 'opacity'), s: gsap.quickSetter(m.box, 'scale') } };
+  });
+  const s0 = arcOf(items[0].th0);
+  items.forEach((it, i) => { it.slot = s0 + (i * P) / items.length; });
+  const VEL = P / 44, EASE_IN = 1.6;
+  let t = 0;
+  orbitTick = (time, dt) => {
+    if (!orbitOn) return;
+    t += Math.min(dt, 100) / 1000;
+    const blend = smooth(Math.min(1, t / EASE_IN));
+    for (const it of items) {
+      const th = thetaAt(it.slot + VEL * t);
+      const x = it.x0 + (cx + rx * Math.cos(th) - it.x0) * blend;
+      const y = it.y0 + (cy + ry * Math.sin(th) - it.y0) * blend;
+      const crossX = Math.min(x + it.w / 2, band.right) - Math.max(x - it.w / 2, band.left) > 0;
+      const ov = crossX ? Math.max(0, Math.min(y + it.h / 2, band.bottom) - Math.max(y - it.h / 2, band.top)) : 0;
+      const vis = 1 - smooth(Math.min(1, ov / (it.h * 0.45)));
+      it.set.x(x - it.x0 + (it.x0 - it.w / 2 - it.m.origin.x));
+      it.set.y(y - it.y0 + (it.y0 - it.h / 2 - it.m.origin.y));
+      it.set.o(vis);
+      it.set.s(0.88 + 0.12 * vis);
+    }
+  };
+  orbitIO = new IntersectionObserver(([e]) => { orbitOn = e.isIntersecting; }, { threshold: 0 });
+  orbitIO.observe(section);
+  gsap.ticker.add(orbitTick);
 }
 /* The story's pace. The site speeds it up when the visitor tries to scroll on while it plays (hurry), so holding
    the page never feels stuck: their push fast-forwards the story instead. */
@@ -1012,11 +1093,12 @@ function rebuild() {
   const done = built ? built.tl.progress() === 1 : false;
   const was = built && built.tl.isActive();
   if (built) built.tl.kill();
+  stopOrbit();
   built = build(layoutNow());
   built.tl.timeScale(pace);
   fit();
   if (scrub && !reduce) { built.tl.progress(wantP, false); built.draw(); return; }
-  if (reduce || done) { built.tl.progress(1, false); built.draw(); }
+  if (reduce || done) { built.tl.progress(1, false); built.draw(); if (done) startOrbit(); }
   else if (at > 0) { built.tl.seek(at, false); built.draw(); if (was) built.tl.play(); }
   watchStart();
 }

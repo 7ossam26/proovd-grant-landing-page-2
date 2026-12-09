@@ -154,6 +154,24 @@ export function PricingMotion() {
             ease: "power2.in",
           });
         };
+        // ── 4. The sheen across the glass, once its points are in.
+        const sheen = q("sheen");
+        const sheenIn = (e: Event) => {
+          if (!sheen) return;
+          const { delay } = (e as CustomEvent<CueInDetail>).detail;
+          gsap.fromTo(
+            sheen,
+            { xPercent: -130 },
+            {
+              xPercent: 130,
+              duration: 1.2,
+              ease: "power2.inOut",
+              delay: delay + 0.2,
+              overwrite: true,
+            },
+          );
+        };
+        sheen?.addEventListener(CUE_IN, sheenIn);
         if (cta && arrow) {
           gsap.set(cta, { opacity: 0 });
           cta.addEventListener(CUE_IN, ctaIn);
@@ -165,6 +183,7 @@ export function PricingMotion() {
           price.removeEventListener(CUE_IN, onIn);
           price.removeEventListener(CUE_OUT, onOut);
           cta?.removeEventListener(CUE_IN, ctaIn);
+          sheen?.removeEventListener(CUE_IN, sheenIn);
           cta?.removeEventListener(CUE_OUT, ctaOut);
         };
       }, root);

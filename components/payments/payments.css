@@ -197,6 +197,12 @@
 #payments .prog-bars i.lit {
   background: #defafc;
 }
+/* the lit row: its box widens from the left to run the light along the bars
+   (payments.tsx); without JS it is simply full */
+#payments .prog-lit {
+  width: 100%;
+  overflow: hidden;
+}
 
 /* 2 · Plans: the plans step's own cards (PlansPreview), the picked one ringed in mint with a mint button. Phones show
    the picked one alone, at the size a phone shows it. */

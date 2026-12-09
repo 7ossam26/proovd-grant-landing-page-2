@@ -281,8 +281,10 @@ export function Payments() {
     // ── 1 · The goal card. Smoother and quicker than the dashboard's own
     // reveal (owner: the charts were "glitchy when scrolling"): the bars
     // rise as one wave (transforms only), then the light runs along them as
-    // a single clip on the lit row — no per-bar colour changes repainting
-    // the card every frame.
+    // the lit row's box widens (overflow hidden) — no per-bar colour
+    // changes repainting the card every frame. (A clip-path tween did the
+    // same in Chrome, but iPhones left the light off: "the dashes don't
+    // animate".)
     const pinWidth = (node: HTMLElement | null, final: string) => {
       if (!node) return;
       const shown = node.textContent;
@@ -302,7 +304,7 @@ export function Payments() {
         });
         gsap.set($$(".prog-bars i", piece), { scaleY: 1 });
         const lit = $(".prog-lit", piece);
-        if (lit) gsap.set(lit, { clipPath: "inset(0% 0% 0% 0%)" });
+        if (lit) gsap.set(lit, { width: "100%" });
       } else if (kind === "money") {
         const total = $(".total", piece);
         if (total) total.textContent = money(938);
@@ -357,9 +359,9 @@ export function Payments() {
       if (lit) {
         tl.fromTo(
           lit,
-          { clipPath: "inset(0% 100% 0% 0%)" },
+          { width: "0%" },
           {
-            clipPath: "inset(0% 0% 0% 0%)",
+            width: "100%",
             duration: 0.75,
             ease: "power2.inOut",
           },
@@ -648,7 +650,7 @@ export function Payments() {
                   300
                 </p>
                 {/* the bars, and over them the same bars lit: the light runs
-                    along by unclipping the lit row (one element), not by
+                    along as the lit row's box widens (one element), not by
                     recolouring 62 bars */}
                 <div className="prog-bars prog-base">
                   {Array.from({ length: BARS }, (_, i) => (
@@ -759,9 +761,6 @@ export function Payments() {
             </div>
           </article>
         </div>
-        <p className="fine" data-rise>
-          Card processing fees come out of your part.
-        </p>
       </div>
     </section>
   );

@@ -230,6 +230,26 @@
     inset -1px -1px 1px rgb(255 255 255 / 0.12);
 }
 
+/* the sheen (pricing-motion.tsx): a pale band that crosses the glass once */
+.panel {
+  overflow: hidden;
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.28) 48%,
+    rgb(255 255 255 / 0.4) 50%,
+    rgb(255 255 255 / 0.28) 52%,
+    transparent 70%
+  );
+  transform: translateX(-130%);
+}
+
 .panelTitle {
   margin: 0;
   color: inherit;
@@ -263,8 +283,9 @@
 /* ── Phones: the card stacks — title and price, the included list, then the
    call to action — on the same sky, sized off the card's own width. */
 @media (max-width: 760px) {
+  /* owner: more space above the card on phones */
   .section {
-    padding: var(--gap) 0;
+    padding: calc(var(--gap) + 36px) 0 var(--gap);
   }
 
   .frame {
@@ -307,10 +328,11 @@
     line-height: 1.15;
   }
 
+  /* owner: the price bigger on phones (was 9cqw) */
   .price {
     order: 2;
     margin-top: -3cqw;
-    font-size: 9cqw;
+    font-size: 11.5cqw;
   }
 
   .panel {
@@ -323,25 +345,21 @@
     font-size: 6.6cqw;
   }
 
-  /* owner: "a bit bigger on phone" (was 4.3cqw) */
+  /* owner: "a bit bigger on phone" (4.3 → 4.9 → 5.4cqw) */
   .list {
-    gap: 4.4cqw;
-    margin-top: 4.8cqw;
+    gap: 4.6cqw;
+    margin-top: 5cqw;
     padding-left: 0;
-    font-size: 4.9cqw;
-    line-height: 1.38;
+    font-size: 5.4cqw;
+    line-height: 1.36;
   }
 
-  /* owner: the button "bigger so it fills the card" — the words and arrow
-     run the card's inner width */
+  /* owner: the button bigger (8.6cqw), then "too big" at full width —
+     between the two, the arrow right after the words */
   .cta {
     order: 4;
-    align-self: stretch;
-    justify-content: space-between;
     margin-top: 0;
-    /* the words and arrow span the card's inner width (their pale outline
-       reaches ~0.17em past the glyphs, so this leaves it room) */
-    font-size: 10.9cqw;
+    font-size: 9.2cqw;
     white-space: nowrap;
   }
 

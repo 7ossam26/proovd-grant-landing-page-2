@@ -87,7 +87,20 @@ export function Pricing() {
               All Proovd Acceptable Use and Privacy Policies Apply
             </p>
           </div>
-          <div className={styles.panel} data-rise="from-right">
+          <div
+            className={styles.panel}
+            data-rise="from-right"
+            data-rise-phone="scale"
+          >
+            {/* a soft sheen that sweeps the glass once its points are in */}
+            <span
+              className={styles.sheen}
+              aria-hidden="true"
+              data-pm="sheen"
+              data-cue
+              data-rank="3"
+              data-after="0.9"
+            />
             <h3 className={styles.panelTitle} data-words>
               What’s included
             </h3>

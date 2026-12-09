@@ -3,13 +3,16 @@
    links start 77px (5.4vw) down, in four columns whose left edges sit at
    10.4 / 31 / 54 / 74vw, two rows 58px (4.06vw) apart, ~21px Satoshi in
    #fafafa with a 1px underline ~4px under the baseline; the wordmark starts
-   ~123px (8.6vw) below the links, ~6.8vw in from either side. */
+   ~123px (8.6vw) below the links, ~6.8vw in from either side.
+   Owner, later (desktop): "make this footer smaller and add above it
+   space" — the whole composition ~22% smaller (11vw sides, so the
+   wordmark is narrower; smaller links and gaps) and a clear gap above. */
 
 .footer {
   display: flex;
   flex-direction: column;
-  padding: clamp(40px, 5.4vw, 110px) 6.8vw clamp(18px, 1.6vw, 32px);
-  border-radius: clamp(28px, 7vw, 140px) clamp(28px, 7vw, 140px) 0 0;
+  padding: clamp(36px, 4.2vw, 86px) 11vw clamp(16px, 1.4vw, 28px);
+  border-radius: clamp(28px, 5.5vw, 110px) clamp(28px, 5.5vw, 110px) 0 0;
   background: #001407;
   color: #fafafa;
   font-family: Satoshi, Arial, sans-serif;
@@ -18,11 +21,12 @@
 
 .links {
   display: grid;
-  /* column starts at 10.4 / 31 / 54 / 74vw, inside 6.8vw of padding */
-  grid-template-columns: 20.6vw 23vw 20vw auto;
-  margin-left: 3.55vw;
-  row-gap: clamp(20px, 2.6vw, 52px);
-  font-size: clamp(15px, 1.5vw, 28px);
+  /* the screenshot's columns (10.4 / 31 / 54 / 74vw), scaled into the
+     narrower footer */
+  grid-template-columns: 16.6vw 18.3vw 16vw auto;
+  margin-left: 2.8vw;
+  row-gap: clamp(16px, 2vw, 40px);
+  font-size: clamp(14px, 1.18vw, 22px);
   font-weight: 400;
   line-height: 1.15;
 }
@@ -52,12 +56,19 @@
   outline-offset: 4px;
 }
 
+/* clips the wordmark's foot only, so it rises through a line and its
+   overshoot above stays visible (footer-motion.tsx) */
+.markLine {
+  margin-top: clamp(40px, 6.6vw, 130px);
+  clip-path: inset(-50% -10% 0 -10%);
+}
+
 .mark {
   display: block;
   width: 100%;
   max-width: none;
   height: auto;
-  margin-top: clamp(48px, 8.6vw, 170px);
+  transform-origin: 50% 100%;
 }
 
 .legal {
@@ -65,6 +76,13 @@
   max-width: none;
   color: rgb(250 250 250 / 0.5);
   font-size: clamp(12px, 0.8vw, 16px);
+}
+
+/* desktop: a clear gap between the last section and the footer */
+@media (min-width: 761px) {
+  .footer {
+    margin-top: clamp(56px, 7vw, 140px);
+  }
 }
 
 /* Phones: two columns, the same reading order down each row. */
@@ -85,7 +103,7 @@
     white-space: normal;
   }
 
-  .mark {
+  .markLine {
     margin-top: 48px;
   }
 }

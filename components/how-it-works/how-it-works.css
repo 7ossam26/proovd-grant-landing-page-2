@@ -649,10 +649,30 @@
 .hiw-cr__uni + .hiw-cr__uni {
   margin-left: calc(max(11px, 3.7cqw) / -3.125);
 }
+/* phones (owner: "make the bar up top with the YouTube and name and subs
+   bigger"): ~30% taller, larger type, logo and faces */
 @media (width <= 767px) {
+  .hiw-cr {
+    --cr-h: 13.6cqw;
+    border-radius: 6.2cqw;
+  }
   .hiw-cr__row {
     column-gap: 2cqw;
-    padding: 0 3cqw;
+    padding: 0 3.6cqw;
+    font-size: max(11px, 4cqw);
+  }
+  .hiw-cr__logo {
+    height: max(12px, 4.3cqw);
+  }
+  .hiw-cr__logo--wide {
+    height: max(10px, 3.4cqw);
+  }
+  .hiw-cr__uni {
+    width: max(13px, 4.8cqw);
+    height: max(13px, 4.8cqw);
+  }
+  .hiw-cr__uni + .hiw-cr__uni {
+    margin-left: calc(max(13px, 4.8cqw) / -3.125);
   }
 }
 .hiw-tv__likes {
