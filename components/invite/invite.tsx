@@ -108,8 +108,7 @@ export function Invite({ audience }: { audience: Audience }) {
 
       <section className={styles.body} aria-labelledby="invite-title">
         <h1 id="invite-title" className={styles.title}>
-          Proovd is currently <span className={styles.mark}>invite only</span>{" "}
-          for {audience}.
+          Proovd is currently invite only for {audience}.
         </h1>
         <p className={styles.lede}>
           We’re not being pretentious, I promise. We just want to guarantee the
