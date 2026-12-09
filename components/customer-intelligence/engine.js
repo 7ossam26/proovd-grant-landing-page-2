@@ -81,7 +81,7 @@ const TABLET = {
 const PHONE = {
   name: 'phone', W: 390, H: 727, maxW: 460,
   head: { cy: 370, w: 362, size1: 34, size2: 19, gap: 10 },
-  card: { y: 370, w: 376, h: 96, av: 50, size: 19, small: 15, pad: 14, gap: 12, radius: 24, peek: 10 }, /* owner: bigger on phones — readable (was 330 wide, 15px); then iOS notifications: "Proovd" over a message of up to two lines */
+  card: { y: 370, w: 376, h: 88, av: 50, size: 19, small: 15, pad: 14, gap: 12, radius: 26, peek: 10 }, /* owner: bigger on phones — readable (was 330 wide, 15px); then iOS notifications: "Proovd" over a message of up to two lines */
   rows: [row(262, 40, 37, 11, 1.1, 1, 1, 0), row(206, 28, 26, 7, 1.4, 0.74, 0.86, 1.3), row(160, 21, 19, 5, 1.7, 0.56, 0.7, 0.7), row(122, 15, 14, 4, 2, 0.4, 0.52, 2.1), row(92, 11, 10, 3, 2.3, 0.3, 0.4, 3),
     row(466, 28, 26, 7, 1.4, 0.74, 0.86, 2.6), row(514, 22, 20, 6, 1.6, 0.62, 0.74, 3.4), row(556, 16, 15, 4, 1.9, 0.48, 0.6, 4.4), row(592, 12, 11, 3, 2.2, 0.36, 0.48, 5.1), row(622, 9, 8, 2, 2.5, 0.28, 0.38, 5.8)],
   V: 100, boost: 1.6, omega: 1.5, mask: 4.5, pilePitch: 30, nPile: 11,
@@ -90,6 +90,9 @@ const PHONE = {
   charts: { buying: [11, 176, 0.3], sentiment: [84, 44, 0.3], reasons: [198, 44, 0.3], tools: [271, 176, 0.3], questions: [271, 476, 0.3], breakdown: [198, 608, 0.3], notes: [84, 608, 0.3], backers: [11, 476, 0.3] },
   iw: 360, ih: 296, sentimentMode: 'rows', sentimentIw: 360,
   ring: ['buying', 'sentiment', 'reasons', 'tools', 'questions', 'breakdown', 'notes', 'backers'],
+  /* Owner (2026-12-09): on phones the strands arc — the rows above bow up in the middle and those below bow down, an
+     open oval that gives the sentence room. [base, per row outward], design units at the middle of the row. */
+  arc: [30, 7],
 };
 
 /* ── Helpers ─────────────────────────────────────────────────────────────────────────────── */
@@ -490,7 +493,8 @@ function build(L) {
   const words = s => s.split(' ').map(w => `<span class="w">${w}</span>`).join(' ');
   const h2 = el('h2', 'ci__head', { left: cx - L.head.w / 2, top: 0, width: L.head.w });
   h2.id = 'ci-title';
-  h2.innerHTML = `<span class="line l1" style="font-size:${L.head.size1}px;line-height:${Math.round(L.head.size1 * 1.12)}px">${words('Proovd comes with')} <span class="w"><b>customer</b></span> <span class="w"><b>intelligence</b></span></span>`
+  /* Owner (2026-12-09): "customer sentiment analysis built in, because a lot happens during your campaign". */
+  h2.innerHTML = `<span class="line l1" style="font-size:${L.head.size1}px;line-height:${Math.round(L.head.size1 * 1.12)}px"><span class="w"><b>Customer</b></span> <span class="w"><b>sentiment</b></span> <span class="w"><b>analysis</b></span> ${words('built in,')}</span>`
     + `<span class="line l2" style="font-size:${L.head.size2}px;line-height:${Math.round(L.head.size2 * 1.34)}px;margin-top:${L.head.gap}px">${words('because a lot happens during your campaign')}</span>`;
   mid.appendChild(h2);
   h2.style.top = `${L.head.cy - h2.offsetHeight / 2}px`;
@@ -552,6 +556,7 @@ function build(L) {
   const downs = rows.map((_, ri) => ri).filter(ri => !rows[ri].above).sort((a, b) => rows[a].y - rows[b].y);
   ups.forEach((ri, g) => { rows[ri].gen = g; rows[ri].parent = g ? ups[g - 1] : -1; });
   downs.forEach((ri, g) => { rows[ri].gen = g; rows[ri].parent = g ? downs[g - 1] : -2; });
+  if (L.arc) rows.forEach(r => { r.arc = L.arc[0] + L.arc[1] * r.gen; });
   const top = ups[0], bottom = downs[0];
   const front = rows[top], mid0 = (front.N - 1) / 2;
   const inPile = new Set([...Array(front.N).keys()].sort((a, b) => Math.abs(a - mid0) - Math.abs(b - mid0)).slice(0, L.nPile));
@@ -574,7 +579,9 @@ function build(L) {
   const spAt = t => smooth((t - T.waveStart) / (T.waveFull - T.waveStart));
   const calm = t => mix(1, 0.45, smooth((t - T.decel[0]) / (T.decel[1] - T.decel[0])));
   const dimAt = t => { const [a, b, c, d] = T.dim; if (t <= a || t >= d) return 1; if (t < b) return mix(1, T.dimTo, smooth((t - a) / (b - a))); if (t < c) return T.dimTo; return mix(T.dimTo, 1, smooth((t - c) / (d - c))); };
-  const lineY = (r, x, t) => r.y + r.amp * calm(t) * (r === front ? spAt(t) : 1) * Math.sin(r.k * x + phAt(t) + r.phase);
+  /* The phone's arc: full at the middle of the row, nothing at its ends (which keep the clearance above). */
+  const arcAt = (r, x) => { if (!r.arc) return 0; const u = Math.max(-1, Math.min(1, (x - L.W / 2) / (L.W / 2))); return (r.above ? -1 : 1) * r.arc * (1 - u * u); };
+  const lineY = (r, x, t) => r.y + arcAt(r, x) + r.amp * calm(t) * (r === front ? spAt(t) : 1) * Math.sin(r.k * x + phAt(t) + r.phase);
   const baseAt = (f, t, out) => {
     const r = rows[f.ri];
     let x = r.x0 + f.i * r.pitch - sAt(t) * r.speed;
@@ -599,11 +606,16 @@ function build(L) {
   const cardPhoto = n => (n < 5 ? FIVE_PHOTOS[n] : (n * 3 + 1) % NP);
   const cards = arrivals.map((_, n) => {
     const html = n < 5 ? FIVE[n] : FLOOD[(n - 5) % FLOOD.length];
+    /* iOS's own layout for a message from someone: their name as the title, the message under it ("Proovd" when it
+       isn't from anyone). */
+    const named = /^<b>([^<]+)<\/b>\s*(.*)$/.exec(html);
+    const title = named ? named[1] : 'Proovd';
+    const body = named ? named[2].charAt(0).toUpperCase() + named[2].slice(1) : html;
     /* Owner (2026-12-09): iOS notifications — the sender's photo with the Proovd app badge on its corner, "Proovd"
        and "now" on the top line, the message under it (customer-intelligence.css draws the rest). */
     const badge = Math.round(CD.av * 0.42);
     const c = el('div', `nc${L.name === 'phone' ? ' is-wrap' : ''}`, { width: CD.w, height: CD.h, left: cardX, top: CD.y - CD.h / 2, padding: `0 ${CD.pad + 4}px 0 ${CD.pad}px`, gap: `${CD.gap}px`, borderRadius: `${CD.radius}px`, fontSize: CD.size },
-      `<span class="nc__icon" style="width:${CD.av}px;height:${CD.av}px"><img class="nc__av" src="${PHOTOS[cardPhoto(n)]}" alt="" style="width:${CD.av}px;height:${CD.av}px"><img class="nc__app" src="/assets/Proovd-favicon.svg" alt="" style="width:${badge}px;height:${badge}px"></span><span class="nc__body"><span class="nc__top"><span class="nc__name">Proovd</span><span class="nc__time" style="font-size:${CD.small}px">now</span></span><span class="nc__tx">${html}</span></span>`);
+      `<span class="nc__icon" style="width:${CD.av}px;height:${CD.av}px"><img class="nc__av" src="${PHOTOS[cardPhoto(n)]}" alt="" style="width:${CD.av}px;height:${CD.av}px"><img class="nc__app" src="/assets/Proovd-favicon.svg" alt="" style="width:${badge}px;height:${badge}px"></span><span class="nc__body"><span class="nc__top"><span class="nc__name">${title}</span><span class="nc__time" style="font-size:${CD.small}px">now</span></span><span class="nc__tx">${body}</span></span>`);
     mid.appendChild(c);
     return c;
   });
@@ -912,15 +924,46 @@ function build(L) {
 }
 
 /* ── Fit, play once, hold ─────────────────────────────────────────────────────────────────── */
+/* Phones (owner: "fill the screen and be bigger"): the stage is the section's full width, and the phone layout is
+   squeezed vertically to the height left under the navbar — measured on the small viewport (100svh), which doesn't
+   change as Safari's address bar slides, so scrolling never rebuilds the scene. Cached by that height. */
+let svhProbe = null;
+const smallVH = () => {
+  if (!svhProbe) {
+    svhProbe = document.createElement('div');
+    svhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(svhProbe);
+  }
+  return svhProbe.offsetHeight || window.innerHeight;
+};
+const phoneLayouts = new Map();
+function phoneLayout() {
+  const w = Math.min(section.clientWidth, PHONE.maxW) || PHONE.W;
+  const avail = Math.max(420, smallVH() - navH());
+  const H = Math.round(Math.min(780, Math.max(560, (avail * PHONE.W) / w)) / 8) * 8;
+  let L = phoneLayouts.get(H);
+  if (!L) {
+    const f = H / PHONE.H;
+    L = {
+      ...PHONE, H,
+      head: { ...PHONE.head, cy: PHONE.head.cy * f },
+      card: { ...PHONE.card, y: PHONE.card.y * f },
+      rows: PHONE.rows.map(r => ({ ...r, y: r.y * f })),
+      charts: Object.fromEntries(Object.entries(PHONE.charts).map(([k, [x, y, sc]]) => [k, [x, y * f, sc]])),
+    };
+    phoneLayouts.set(H, L);
+  }
+  return L;
+}
 function layoutNow() {
   const w = section.clientWidth;
-  if (w <= 600) return PHONE;
+  if (w <= 600) return phoneLayout();
   if (w <= 1100 && window.innerHeight > window.innerWidth) return TABLET;
   return DESK;
 }
 /* The stage's width: the section's (capped), or less, so the whole stage fits on screen under the navbar. */
 const navH = () => document.querySelector('[data-nav]')?.offsetHeight || 0;
-const stageW = L => Math.min(section.clientWidth, L.maxW, Math.max(260, ((window.innerHeight - navH()) * L.W) / L.H));
+const stageW = L => (L.name === 'phone' ? Math.min(section.clientWidth, L.maxW) : Math.min(section.clientWidth, L.maxW, Math.max(260, ((window.innerHeight - navH()) * L.W) / L.H)));
 function fit() {
   const L = built.L;
   const w = stageW(L), s = w / L.W, h = L.H * s;

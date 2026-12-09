@@ -1,71 +1,82 @@
-/* "14 Days long" — measured off the owner's screenshot (1365 × 258): the
-   band #EBF5F7, everything in #3687FE; the sticker ~150px wide, its left
-   edge ~7% in; the words start ~22% in; headline ~62px (4.5% of the width),
-   the line ~28px. Lengths ride the viewport so the band keeps that shape. */
+/* "14 Days" — the owner's second design (2026-12-09), measured off their
+   screenshot at 1234px: band #F2FDFF, everything #3687FE; the sticker
+   ~137px (11.1vw), its left edge 5.4vw in; "14 Days" 7.7vw (cap height
+   ~70px) on one line, 3vw after the sticker; the line 4.5vw after that,
+   ~28px (2.3vw), in two lines breaking after "off" (18em). Lengths ride the viewport so the band
+   keeps that shape. */
 
 .band {
-  background: #ebf5f7;
+  background: #f2fdff;
   color: #3687fe;
   font-family: Satoshi, Arial, sans-serif;
   font-synthesis: none;
 }
 
 .inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
   align-items: center;
-  gap: clamp(28px, 3.9vw, 72px);
-  padding: clamp(36px, 4vw, 68px) clamp(24px, 6.8vw, 130px);
+  column-gap: clamp(20px, 3vw, 64px);
+  padding: clamp(20px, 2.1vw, 44px) 5.4vw;
 }
 
 .icon {
-  flex: none;
   display: block;
-  width: clamp(96px, 11vw, 190px);
+  width: clamp(80px, 11.1vw, 220px);
   height: auto;
-}
-
-.copy {
-  min-width: 0;
+  max-width: none;
 }
 
 .title {
   margin: 0;
-  color: inherit;
-  font-size: clamp(34px, 4.55vw, 84px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
   max-width: none;
+  color: inherit;
+  font-size: clamp(44px, 7.7vw, 160px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* while it counts, days.tsx fixes its width at the final "14" (measured),
+   right-aligned, so "Days" never shifts */
+.num {
+  display: inline-block;
+  text-align: right;
 }
 
 .sub {
-  margin: clamp(8px, 1vw, 18px) 0 0;
-  max-width: none;
+  margin: 0 0 0 clamp(8px, 1.5vw, 32px);
+  max-width: 18em;
   color: inherit;
-  font-size: clamp(16px, 2.05vw, 36px);
+  font-size: clamp(16px, 2.3vw, 46px);
   font-weight: 450;
-  line-height: 1.35;
+  line-height: 1.37;
 }
 
-/* Phones: the sticker stays beside the words, smaller, and the line wraps
-   (owner: "on phone make the text wrap"). */
+/* Phones: the sticker beside "14 Days", the line under it, wrapping —
+   on the same #F2FDFF (owner). */
 @media (max-width: 760px) {
   .inner {
-    align-items: flex-start;
-    gap: 18px;
-    padding: 36px 6vw;
+    grid-template-columns: auto 1fr;
+    column-gap: 16px;
+    row-gap: 10px;
+    padding: 32px 6vw;
   }
 
   .icon {
+    grid-row: span 2;
+    align-self: start;
     width: clamp(64px, 20vw, 96px);
   }
 
   .title {
-    font-size: clamp(28px, 8.4vw, 40px);
+    font-size: clamp(40px, 12.5vw, 60px);
   }
 
   .sub {
-    margin-top: 8px;
+    margin: 0;
+    max-width: none;
     font-size: clamp(16px, 4.4vw, 19px);
     text-wrap: pretty;
   }

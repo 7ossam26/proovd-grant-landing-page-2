@@ -278,6 +278,211 @@ export function Payments() {
       });
     };
 
+    // ── 1 · The goal card. Smoother and quicker than the dashboard's own
+    // reveal (owner: the charts were "glitchy when scrolling"): the bars
+    // rise as one wave (transforms only), then the light runs along them as
+    // a single clip on the lit row — no per-bar colour changes repainting
+    // the card every frame.
+    const pinWidth = (node: HTMLElement | null, final: string) => {
+      if (!node) return;
+      const shown = node.textContent;
+      node.style.minWidth = "";
+      node.textContent = final;
+      node.style.minWidth = `${node.getBoundingClientRect().width}px`;
+      node.textContent = shown;
+    };
+    const finish = (kind: string | undefined, piece: HTMLElement) => {
+      if (kind === "goal") {
+        const pct = $(".pct", piece);
+        const amt = $(".amt", piece);
+        if (pct) pct.textContent = "100%";
+        if (amt) amt.textContent = "300";
+        gsap.set($$(".prog-panel, .prog-panel .cp, .prog-in > .cp", piece), {
+          clearProps: "opacity,visibility,transform",
+        });
+        gsap.set($$(".prog-bars i", piece), { scaleY: 1 });
+        const lit = $(".prog-lit", piece);
+        if (lit) gsap.set(lit, { clipPath: "inset(0% 0% 0% 0%)" });
+      } else if (kind === "money") {
+        const total = $(".total", piece);
+        if (total) total.textContent = money(938);
+        gsap.set($$(".stat > *, .bar, .val", piece), {
+          clearProps: "opacity,visibility,transform",
+        });
+        chart.ready = true;
+      } else if (kind === "plans") {
+        gsap.set(plans, { clearProps: "transform,zIndex" });
+        pick(1);
+      }
+    };
+    const playGoal = (tl: gsap.core.Timeline, piece: HTMLElement) => {
+      const all = (sel: string) => $$(sel, piece);
+      const lit = $(".prog-lit", piece);
+      tl.fromTo(
+        piece,
+        { autoAlpha: 0, y: 36, scale: 0.97 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.7 },
+        0,
+      )
+        .fromTo(
+          all(".prog-panel"),
+          { autoAlpha: 0, y: 12, scale: 0.95 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.6,
+            ease: "back.out(1.4)",
+          },
+          0.08,
+        )
+        .fromTo(
+          all(".prog-panel .cp"),
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.06 },
+          0.16,
+        )
+        .fromTo(
+          all(".prog-in > .cp"),
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 },
+          0.24,
+        )
+        .fromTo(
+          all(".prog-base i"),
+          { scaleY: 0 },
+          { scaleY: 1, duration: 0.5, stagger: { each: 0.004 } },
+          0.28,
+        );
+      if (lit) {
+        tl.fromTo(
+          lit,
+          { clipPath: "inset(0% 100% 0% 0%)" },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: 0.75,
+            ease: "power2.inOut",
+          },
+          0.62,
+        );
+      }
+      tl.add(
+        count(
+          $(".pct", piece),
+          0,
+          0.75,
+          "power2.inOut",
+          (v) => `${Math.round(v)}%`,
+        ),
+        0.62,
+      ).add(
+        count($(".amt", piece), 0, 0.8, "power3.out", (v) =>
+          String(Math.round(v)),
+        ),
+        0.3,
+      );
+    };
+
+    // ── 2 · The plans. Laptops (owner: "morph split off the middle one"):
+    // Pro comes up alone, and Starter and Team slide out from behind it to
+    // either side; then Pro's button is pressed. Phones show Pro alone.
+    const wide = window.matchMedia("(min-width: 900px)");
+    const playPlans = (tl: gsap.core.Timeline) => {
+      pick(1);
+      const pro = plans[1];
+      if (!pro) return;
+      if (!wide.matches) {
+        tl.fromTo(
+          plans,
+          { autoAlpha: 0, y: 32, scale: 0.97 },
+          { autoAlpha: 1, y: 0, scale: 1, duration: 0.7 },
+          0,
+        ).call(() => press(pro), [], 0.75);
+        return;
+      }
+      const mid = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return r.left + r.width / 2;
+      };
+      const at = mid(pro);
+      const sides = [plans[0], plans[2]].filter(Boolean) as HTMLElement[];
+      gsap.set(pro, { zIndex: 2, position: "relative" });
+      gsap.set(sides, { zIndex: 1, position: "relative" });
+      tl.fromTo(
+        pro,
+        { autoAlpha: 0, y: 30, scale: 0.96 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.65 },
+        0,
+      );
+      for (const side of sides) {
+        tl.fromTo(
+          side,
+          { autoAlpha: 0, x: at - mid(side), scale: 0.92 },
+          {
+            autoAlpha: 1,
+            x: 0,
+            scale: 1,
+            duration: 0.9,
+            ease: "expo.inOut",
+          },
+          0.32,
+        );
+      }
+      tl.call(() => press(pro), [], 1.15).call(
+        () => gsap.set(plans, { clearProps: "zIndex,position" }),
+        [],
+        1.3,
+      );
+    };
+
+    // ── 3 · The chart: the card rises, the days' bars rise one after the
+    // other from the base, their figures fade in over them and the total
+    // counts up — transforms and opacity only (a figure's own transform
+    // places it, so it only fades).
+    const playMoney = (tl: gsap.core.Timeline, piece: HTMLElement) => {
+      chart.ready = false;
+      tl.fromTo(
+        piece,
+        { autoAlpha: 0, y: 36, scale: 0.97 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.7 },
+        0,
+      )
+        .fromTo(
+          $$(".stat > *", piece),
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: 0.55, stagger: 0.06 },
+          0.12,
+        )
+        .fromTo(
+          $$(".bar", piece),
+          { scaleY: 0 },
+          { scaleY: 1, duration: 0.7, stagger: 0.06 },
+          0.24,
+        )
+        .fromTo(
+          $$(".val", piece),
+          { autoAlpha: 0 },
+          {
+            autoAlpha: 1,
+            duration: 0.35,
+            ease: "power2.out",
+            stagger: 0.06,
+            clearProps: "opacity,visibility",
+          },
+          0.5,
+        )
+        .add(count($(".total", piece), 0, 0.9, "power2.out", money), 0.24)
+        .call(
+          () => {
+            chart.ready = true;
+          },
+          [],
+          0.9,
+        );
+    };
+    pinWidth($(".total"), money(938));
+    pinWidth($(".pct"), "100%");
+
     if (!reduced) {
       for (const row of $$(".row")) {
         const wordsBox = $(".words", row);
@@ -323,195 +528,33 @@ export function Payments() {
 
         let tl: gsap.core.Timeline | null = null;
         on(piece, CUE_IN, (e) => {
-          const { delay } = (e as CustomEvent<CueInDetail>).detail;
+          const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
           tl?.kill();
           tl = keep(gsap.timeline({ delay, defaults: { ease: "expo.out" } }));
-          if (kind === "goal") {
-            // Money Raised's Progress reveal, as the dashboard times it.
-            const all = (s: string) => $$(s, piece);
-            const lit = all(".prog-bars i.lit");
-            const last = lit[lit.length - 1];
-            const FILL_AT = 0.72;
-            const EACH = 0.016;
-            const fillTime = lit.length * EACH + 0.16;
+          // Coming back down to it: just bring it back, finished — replaying
+          // the whole sequence on every pass made it flicker while scrolling.
+          if (from === "above") {
+            finish(kind, piece);
             tl.fromTo(
-              piece,
-              { autoAlpha: 0, y: 70, scale: 0.965 },
-              { autoAlpha: 1, y: 0, scale: 1, duration: 0.8 },
-              0,
-            )
-              .fromTo(
-                all(".prog-panel"),
-                { autoAlpha: 0, scale: 0.9 },
-                {
-                  autoAlpha: 1,
-                  scale: 1,
-                  duration: 0.65,
-                  ease: "back.out(1.5)",
-                },
-                0.1,
-              )
-              .fromTo(
-                all(".prog-panel .cp"),
-                { autoAlpha: 0, y: 26 },
-                { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.08 },
-                0.18,
-              )
-              .fromTo(
-                all(".prog-in > .cp:not(.end)"),
-                { autoAlpha: 0, y: 22 },
-                { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.06 },
-                0.3,
-              )
-              .fromTo(
-                all(".prog-in > .cp.end"),
-                { autoAlpha: 0, x: 26 },
-                { autoAlpha: 1, x: 0, duration: 0.6, stagger: 0.06 },
-                0.34,
-              )
-              .fromTo(
-                all(".prog-bars i"),
-                { scaleY: 0 },
-                {
-                  scaleY: 1,
-                  duration: 0.45,
-                  ease: "back.out(2.4)",
-                  stagger: 0.006,
-                },
-                0.36,
-              )
-              .fromTo(
-                lit,
-                { backgroundColor: "#2b82ce" },
-                {
-                  backgroundColor: "#defafc",
-                  duration: 0.16,
-                  ease: "power1.out",
-                  stagger: EACH,
-                },
-                FILL_AT,
-              )
-              .fromTo(
-                lit,
-                { y: 0 },
-                {
-                  y: -10,
-                  duration: 0.11,
-                  ease: "power2.out",
-                  yoyo: true,
-                  repeat: 1,
-                  stagger: EACH,
-                },
-                FILL_AT,
-              );
-            if (last) {
-              tl.fromTo(
-                last,
-                { scaleY: 1.16 },
-                {
-                  scaleY: 1,
-                  duration: 0.7,
-                  ease: "elastic.out(1, 0.38)",
-                  immediateRender: false,
-                },
-                FILL_AT + fillTime - 0.04,
-              );
-            }
-            tl.add(
-              count(
-                $(".pct", piece),
-                0,
-                fillTime,
-                "power1.out",
-                (v) => `${Math.round(v)}%`,
-              ),
-              FILL_AT,
+              shown,
+              { autoAlpha: 0 },
+              { autoAlpha: 1, duration: 0.45 },
             );
-            tl.add(
-              count($(".amt", piece), 0, 1, "power3.out", (v) =>
-                String(Math.round(v)),
-              ),
-              0.4,
-            );
-          } else if (kind === "plans") {
-            // The cards rise, the pick moves from Starter to Pro, and Pro's
-            // button is pressed.
-            pick(0);
-            tl.fromTo(
-              plans,
-              { autoAlpha: 0, y: 40 },
-              { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.1 },
-              0,
-            )
-              .call(
-                () => {
-                  pick(1);
-                  gsap.fromTo(
-                    plans[1],
-                    { y: 0 },
-                    {
-                      y: -10,
-                      duration: 0.22,
-                      yoyo: true,
-                      repeat: 1,
-                      ease: "power2.out",
-                    },
-                  );
-                },
-                [],
-                1.05,
-              )
-              .call(() => press(plans[1]), [], 1.75);
-          } else if (kind === "money") {
-            // The card rises, the days' bars rise one after another from the
-            // base with their figures, and the total counts up with them.
-            tl.fromTo(
-              piece,
-              { autoAlpha: 0, y: 50, scale: 0.97 },
-              { autoAlpha: 1, y: 0, scale: 1, duration: 0.9 },
-              0,
-            )
-              .fromTo(
-                $$(".stat > *", piece),
-                { autoAlpha: 0, y: 18 },
-                { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.08 },
-                0.2,
-              )
-              .fromTo(
-                $$(".bar", piece),
-                { scaleY: 0 },
-                { scaleY: 1, duration: 0.8, stagger: 0.07 },
-                0.4,
-              )
-              .fromTo(
-                $$(".val", piece),
-                { autoAlpha: 0, y: 8 },
-                {
-                  autoAlpha: 1,
-                  y: 0,
-                  duration: 0.4,
-                  ease: "power2.out",
-                  stagger: 0.07,
-                  clearProps: "opacity,visibility,transform",
-                  onComplete: () => {
-                    chart.ready = true;
-                  },
-                },
-                0.75,
-              )
-              .add(count($(".total", piece), 0, 1.2, "power2.out", money), 0.4);
+            return;
           }
+          if (kind === "goal") playGoal(tl, piece);
+          else if (kind === "plans") playPlans(tl);
+          else if (kind === "money") playMoney(tl, piece);
         });
-        on(piece, CUE_OUT, (e) => {
-          const { to } = (e as CustomEvent<CueOutDetail>).detail;
+        on(piece, CUE_OUT, () => {
           tl?.kill();
           if (kind === "money") chart.ready = false;
+          // opacity only: nothing moves while the visitor is scrolling past
           tl = keep(
             gsap.timeline().to(shown, {
               autoAlpha: 0,
-              y: to === "above" ? -24 : 24,
-              duration: 0.35,
-              ease: "power3.in",
+              duration: 0.3,
+              ease: "power2.in",
               overwrite: true,
             }),
           );
@@ -530,10 +573,10 @@ export function Payments() {
     <section ref={rootRef} id="payments" aria-labelledby="pw-title">
       <div className="wrap">
         <header className="head">
-          <h2 id="pw-title" data-rise>
+          <h2 id="pw-title" data-words>
             We do paid waitlists, and they convert more…
           </h2>
-          <p className="lede" data-rise>
+          <p className="lede" data-words>
             {"Views won’t pay you. "}
             <strong>Users will.</strong>
             {
@@ -544,7 +587,7 @@ export function Payments() {
 
         <div className="rows">
           <article className="row" data-row="goal">
-            <div className="words" data-cue>
+            <div className="words" data-cue data-after="0.45">
               <h3>Set a goal</h3>
               <p>
                 350K people see your idea and just one wants it? You wouldn’t
@@ -604,14 +647,19 @@ export function Payments() {
                 >
                   300
                 </p>
-                <div className="prog-bars">
+                {/* the bars, and over them the same bars lit: the light runs
+                    along by unclipping the lit row (one element), not by
+                    recolouring 62 bars */}
+                <div className="prog-bars prog-base">
                   {Array.from({ length: BARS }, (_, i) => (
-                    <i
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed row of bars
-                      key={i}
-                      className={i < GOAL_BARS ? "lit" : undefined}
-                      style={cp({ i })}
-                    />
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed row of bars
+                    <i key={i} style={cp({ i })} />
+                  ))}
+                </div>
+                <div className="prog-bars prog-lit">
+                  {Array.from({ length: GOAL_BARS }, (_, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed row of bars
+                    <i key={i} className="lit" style={cp({ i })} />
                   ))}
                 </div>
               </div>
@@ -619,7 +667,7 @@ export function Payments() {
           </article>
 
           <article className="row" data-row="plans">
-            <div className="words" data-cue>
+            <div className="words" data-cue data-after="0.45">
               <h3>Set your plans, buyers reserve for&nbsp;$3</h3>
               <p>
                 Hit your goal, and everyone on your waitlist pays $3 to hold
@@ -670,7 +718,7 @@ export function Payments() {
           </article>
 
           <article className="row" data-row="money">
-            <div className="words" data-cue>
+            <div className="words" data-cue data-after="0.45">
               <h3>Launch and get paid</h3>
               <p>
                 At launch, everyone’s preordered plan is charged straight to

@@ -686,6 +686,63 @@ export function ClipStack({
     return () => gsap.ticker.remove(frame);
   }, [hasHeaders, hasLikes, clips]);
 
+  // No flicker (owner: "the videos flicker before they play"): each clip's
+  // still (its poster — the clip's own first frame) sits over the video and
+  // lifts only once the video has actually painted a frame. Until then a
+  // starting or reloading <video> shows nothing or black for a moment —
+  // most of all on iPhones — and the stack swaps to the next clip before it
+  // has a frame. The still comes back whenever the video loses its picture:
+  // a new source, a reload, or a seek back to the start.
+  useEffect(() => {
+    const offs: (() => void)[] = [];
+    videos.current.forEach((v, k) => {
+      const layer = layers.current[k];
+      if (!v || !layer) return;
+      let token = 0;
+      const live = (on: boolean) => {
+        if (on) layer.setAttribute("data-live", "");
+        else layer.removeAttribute("data-live");
+      };
+      const whenPainted = () => {
+        const mine = ++token;
+        const done = () => {
+          if (mine === token && v.readyState >= 2) live(true);
+        };
+        const rvfc = (
+          v as HTMLVideoElement & {
+            requestVideoFrameCallback?: (cb: () => void) => number;
+          }
+        ).requestVideoFrameCallback;
+        if (rvfc) rvfc.call(v, done);
+        else window.setTimeout(done, 80);
+      };
+      const hide = () => {
+        token++;
+        live(false);
+      };
+      const events: [string, () => void][] = [
+        ["playing", whenPainted],
+        [
+          "seeked",
+          () => {
+            if (!v.paused) whenPainted();
+          },
+        ],
+        ["emptied", hide],
+        ["loadstart", hide],
+        ["seeking", hide],
+      ];
+      for (const [type, fn] of events) v.addEventListener(type, fn);
+      offs.push(() => {
+        for (const [type, fn] of events) v.removeEventListener(type, fn);
+      });
+      if (!v.paused && v.readyState >= 2) whenPainted();
+    });
+    return () => {
+      for (const off of offs) off();
+    };
+  }, []);
+
   return (
     <div className="hiw-tv">
       {hasHeaders && (
@@ -747,6 +804,13 @@ export function ClipStack({
                 />
               ))}
             </video>
+            <img
+              className="hiw-tv__still"
+              src={c.poster}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+            />
             {/* A clip that can't play leaves the original's neutral panel.
                 (Its dev build also printed the file name and "add to
                 /public/videos" here — not for visitors.) */}

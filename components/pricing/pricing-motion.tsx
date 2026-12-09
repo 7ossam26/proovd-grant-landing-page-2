@@ -110,10 +110,62 @@ export function PricingMotion() {
         };
         price.addEventListener(CUE_IN, onIn);
         price.addEventListener(CUE_OUT, onOut);
+
+        // ── 3. The Start Campaign link: the words slide in, then the arrow
+        // springs out after them and settles — the last beat, the action.
+        const cta = q("cta");
+        const arrow = cta?.querySelector<HTMLElement>("[data-arrow]");
+        let ctaTl: gsap.core.Timeline | null = null;
+        const ctaIn = (e: Event) => {
+          if (!cta || !arrow) return;
+          const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+          ctaTl?.kill();
+          ctaTl = gsap
+            .timeline({ delay, defaults: { ease: "expo.out" } })
+            .fromTo(
+              cta,
+              {
+                opacity: 0,
+                x: from === "above" ? 0 : -28,
+                y: from === "above" ? -20 : 0,
+              },
+              { opacity: 1, x: 0, y: 0, duration: 0.8 },
+              0,
+            )
+            .fromTo(
+              arrow,
+              { opacity: 0, x: "-0.7em", scale: 0.6 },
+              {
+                opacity: 1,
+                x: "0em",
+                scale: 1,
+                duration: 0.7,
+                ease: "back.out(2.6)",
+              },
+              0.28,
+            );
+        };
+        const ctaOut = () => {
+          if (!cta) return;
+          ctaTl?.kill();
+          ctaTl = gsap.timeline().to(cta, {
+            opacity: 0,
+            duration: 0.3,
+            ease: "power2.in",
+          });
+        };
+        if (cta && arrow) {
+          gsap.set(cta, { opacity: 0 });
+          cta.addEventListener(CUE_IN, ctaIn);
+          cta.addEventListener(CUE_OUT, ctaOut);
+        }
         return () => {
           tl?.kill();
+          ctaTl?.kill();
           price.removeEventListener(CUE_IN, onIn);
           price.removeEventListener(CUE_OUT, onOut);
+          cta?.removeEventListener(CUE_IN, ctaIn);
+          cta?.removeEventListener(CUE_OUT, ctaOut);
         };
       }, root);
     } catch {

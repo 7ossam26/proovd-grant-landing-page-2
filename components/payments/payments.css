@@ -91,6 +91,13 @@
   gap: clamp(64px, 8vw, 120px);
   margin-top: clamp(48px, 6vw, 96px);
 }
+/* phones: more room under the header (owner), so it reads as its own beat
+   before the steps */
+@media (max-width: 899px) {
+  #payments .rows {
+    margin-top: 76px;
+  }
+}
 #payments .row {
   display: grid;
   gap: 26px;
@@ -436,6 +443,11 @@
   font-weight: 700;
   transform: translate(-50%, -100%);
   font-variant-numeric: tabular-nums;
+}
+/* the hover fade only while pointing at a day: during the entrance GSAP fades
+   the figures, and a CSS transition on the same opacity made them stutter
+   (the owner's "glitchy") */
+#payments .plot.has-hot .val {
   transition: opacity 0.18s;
 }
 #payments .tick {

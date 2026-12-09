@@ -146,8 +146,8 @@
   white-space: nowrap;
 }
 
-/* The logo's treatment: brand mint with the pale mint (#D1FFBF) outline
-   drawn outside the letters. */
+/* The logo's treatment: brand mint with a pale outline drawn outside the
+   letters — owner (2026-12-09): #EAF7EE (was #D1FFBF), a bit thicker. */
 .cta {
   display: inline-flex;
   align-items: center;
@@ -160,7 +160,7 @@
   line-height: 1.1;
   letter-spacing: -0.005em;
   text-decoration: none;
-  -webkit-text-stroke: 0.18em #d1ffbf;
+  -webkit-text-stroke: 0.24em #eaf7ee;
   paint-order: stroke fill;
 }
 
@@ -173,6 +173,11 @@
   outline: 2px solid #fff;
   outline-offset: 6px;
   border-radius: 4px;
+}
+
+.arrowBox {
+  display: inline-flex;
+  flex: none;
 }
 
 .arrow {
@@ -192,8 +197,8 @@
 
 /* two strokes: the pale outline under the mint, like the letters */
 .arrowRim {
-  stroke: #d1ffbf;
-  stroke-width: 17;
+  stroke: #eaf7ee;
+  stroke-width: 22;
 }
 
 .arrowCore {
@@ -318,18 +323,26 @@
     font-size: 6.6cqw;
   }
 
+  /* owner: "a bit bigger on phone" (was 4.3cqw) */
   .list {
-    gap: 4.2cqw;
-    margin-top: 4.5cqw;
+    gap: 4.4cqw;
+    margin-top: 4.8cqw;
     padding-left: 0;
-    font-size: 4.3cqw;
-    line-height: 1.4;
+    font-size: 4.9cqw;
+    line-height: 1.38;
   }
 
+  /* owner: the button "bigger so it fills the card" — the words and arrow
+     run the card's inner width */
   .cta {
     order: 4;
+    align-self: stretch;
+    justify-content: space-between;
     margin-top: 0;
-    font-size: 8.6cqw;
+    /* the words and arrow span the card's inner width (their pale outline
+       reaches ~0.17em past the glyphs, so this leaves it room) */
+    font-size: 10.9cqw;
+    white-space: nowrap;
   }
 
   .fine {

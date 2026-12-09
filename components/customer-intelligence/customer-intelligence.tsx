@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Customer intelligence — "Proovd comes with customer intelligence /
+ * Customer intelligence — "Customer sentiment analysis built in, /
  * because a lot happens during your campaign". The owner's
  * customer-intelligence.html scene: notification cards flip past, the crowd
  * streams through as a canvas of faces, then the faces become dots that fly

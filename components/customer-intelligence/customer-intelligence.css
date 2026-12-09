@@ -78,21 +78,22 @@
 }
 
 /* Notifications: one stack in the middle that flips faster than anyone could read it. Owner (2026-12-09): iOS
-   notifications — a frosted, translucent light card, the sender's round photo with the app's badge on its corner,
-   the app name and "now" on the top line and the message under it, in the system font (SF Pro on Apple devices). */
+   notifications, then "their shadows are too harsh and they don't look like iPhone notifs that much" — so iOS's own
+   layout for a message from someone: the sender's round photo with the app's badge on its corner, their name as the
+   title (semibold) and "now" on the top line, the message under it, in the system font (SF Pro on Apple devices); a
+   light, frosted material with only the faintest lift — iOS banners barely cast a shadow. */
 .ci .nc {
   left: 0;
   top: 0;
   opacity: 0.001;
   display: flex;
   align-items: center;
-  background: rgb(244 244 246 / 0.82);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
-  backdrop-filter: blur(18px) saturate(1.7);
+  background: rgb(238 238 242 / 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
   box-shadow:
-    0 10px 30px rgb(0 0 0 / 0.08),
-    0 1px 3px rgb(0 0 0 / 0.05),
-    inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+    0 2px 12px rgb(0 0 0 / 0.035),
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.035);
   color: #000;
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
@@ -125,7 +126,7 @@
   display: block;
   max-width: none;
   border-radius: 24%;
-  box-shadow: 0 0 0 2px rgb(244 244 246);
+  box-shadow: 0 0 0 2px rgb(238 238 242);
 }
 .ci .nc__body {
   flex: 1;
@@ -142,6 +143,7 @@
 }
 .ci .nc__name {
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 .ci .nc__tx {
   min-width: 0;
@@ -160,8 +162,9 @@
 }
 .ci .nc__time {
   flex: none;
-  color: rgb(60 60 67 / 0.6);
+  color: rgb(60 60 67 / 0.55);
   font-weight: 400;
+  letter-spacing: 0;
 }
 
 /* Charts: each Backers Feedback screen, small, straight on the page. Each starts empty; its dots draw it first. */

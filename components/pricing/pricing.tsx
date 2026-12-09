@@ -10,8 +10,10 @@ import { PricingMotion } from "./pricing-motion";
  * grows in with the scroll (pricing-motion.tsx), and every piece of it
  * comes in on its own as it is on screen (components/story cues), in the
  * order the eye reads a price — the title, the price (pricing-motion.tsx
- * plays that one), the panel and its items, the Start Campaign link, the
- * fine print, then the glow blooms. Without JS everything simply shows.
+ * plays that one), the panel, then each of its points one after another,
+ * the Start Campaign link (its words slide in, then the arrow springs out
+ * after them — pricing-motion.tsx), the fine print, then the glow blooms.
+ * Without JS everything simply shows.
  */
 
 const INCLUDED = [
@@ -59,23 +61,27 @@ export function Pricing() {
               className={styles.cta}
               href={siteConfig.founderUrl}
               data-pm="cta"
-              data-rise="from-left"
+              data-cue
             >
               Start Campaign
-              <svg
-                className={styles.arrow}
-                viewBox="0 0 64 48"
-                aria-hidden="true"
-              >
-                <path
-                  className={styles.arrowRim}
-                  d="M6 24h44M32 6l18 18-18 18"
-                />
-                <path
-                  className={styles.arrowCore}
-                  d="M6 24h44M32 6l18 18-18 18"
-                />
-              </svg>
+              {/* the entrance moves this box; the hover nudge moves the
+                  arrow inside it, so the two never fight */}
+              <span className={styles.arrowBox} data-arrow>
+                <svg
+                  className={styles.arrow}
+                  viewBox="0 0 64 48"
+                  aria-hidden="true"
+                >
+                  <path
+                    className={styles.arrowRim}
+                    d="M6 24h44M32 6l18 18-18 18"
+                  />
+                  <path
+                    className={styles.arrowCore}
+                    d="M6 24h44M32 6l18 18-18 18"
+                  />
+                </svg>
+              </span>
             </a>
             <p className={styles.fine} data-rise="fade">
               All Proovd Acceptable Use and Privacy Policies Apply
@@ -87,7 +93,7 @@ export function Pricing() {
             </h3>
             <ul className={styles.list}>
               {INCLUDED.map((item) => (
-                <li key={item} data-words>
+                <li key={item} data-rise="item" data-after="0.1">
                   {item}
                 </li>
               ))}

@@ -100,9 +100,12 @@
   }
 }
 
+/* Phones (owner: "a bit bigger" — 2026-12-09): a taller band and larger
+   type; the headline at the size that still keeps "Get your first users" on
+   one line at 390px. */
 @media (max-width: 760px) {
   .band {
-    padding: clamp(52px, 15vw, 72px) 6vw;
+    padding: clamp(64px, 20vw, 100px) 6vw;
   }
 
   .inner {
@@ -110,14 +113,14 @@
   }
 
   .title {
-    font-size: clamp(30px, 9.6vw, 56px);
+    font-size: clamp(32px, 10.4vw, 60px);
     line-height: 1.14;
     text-wrap: balance;
   }
 
   .sub {
-    margin-top: clamp(20px, 6vw, 36px);
-    font-size: clamp(15px, 4.3vw, 21px);
-    line-height: 1.36;
+    margin-top: clamp(22px, 7vw, 40px);
+    font-size: clamp(16px, 4.6vw, 22px);
+    line-height: 1.38;
   }
 }

@@ -217,7 +217,7 @@ test("each section plays its entrance when it arrives", async ({ page }) => {
     Math.abs((await page.evaluate(() => window.scrollY)) - held),
   ).toBeLessThan(4);
   await expect(page.locator("#ci-title")).toContainText(
-    "Proovd comes with customer intelligence",
+    "Customer sentiment analysis built in,",
   );
   await expect(page.locator("#ci-title")).toContainText(
     "because a lot happens during your campaign",
@@ -390,6 +390,28 @@ test.describe("on a phone", () => {
         .evaluateAll((cs) =>
           cs.findIndex((c) => !c.hasAttribute("aria-hidden")),
         );
+    // the row has stopped moving (two reads of its transform 300ms apart
+    // agree) — under load (headless, software WebGL, parallel workers) a
+    // fixed wait can catch it mid-slide, and GSAP's lag smoothing stretches
+    // a 0.55s slide over seconds
+    const settled = async () => {
+      const read = () =>
+        page.evaluate(
+          () =>
+            getComputedStyle(document.querySelector(".hiw__track") as Element)
+              .transform,
+        );
+      await expect
+        .poll(
+          async () => {
+            const a = await read();
+            await page.waitForTimeout(300);
+            return a === (await read());
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true);
+    };
     await expect.poll(front).toBe(0);
     // the Guides cabinet (next section) starts its WebGL engine while this
     // one is on screen; in headless Chrome that is software and blocks the
@@ -402,17 +424,17 @@ test.describe("on a phone", () => {
     await page.waitForTimeout(500);
     for (let k = 1; k <= 3; k++) {
       await swipe(320, 120);
-      await expect.poll(front).toBe(k);
-      await page.waitForTimeout(150);
+      await expect.poll(front, { timeout: 10_000 }).toBe(k);
+      await settled();
     }
     await swipe(320, 120); // past the last card: stays
-    await page.waitForTimeout(700);
+    await settled();
     expect(await front()).toBe(3);
     await swipe(80, 300); // back one
-    await expect.poll(front).toBe(2);
-    await page.waitForTimeout(700);
+    await expect.poll(front, { timeout: 10_000 }).toBe(2);
+    await settled();
     await swipe(200, 210, -260); // mostly vertical: not a card swipe
-    await page.waitForTimeout(700);
+    await settled();
     expect(await front()).toBe(2);
     expect(await blocking()).toEqual([]);
   });

@@ -35,12 +35,15 @@ import {
   CUE_OUT,
   type CueInDetail,
   type CueOutDetail,
+  riseWords,
+  sinkWords,
+  splitWords,
 } from "@/components/story/story";
 import "./guides.css";
 
 const SCRIPT_SRC = "/guides/cabinet.js";
 /** Where the cabinet waits below the line, and where it went above it. */
-const CABINET_BELOW = { opacity: 0, y: 70, scale: 0.9, rotation: -1.5 };
+const CABINET_BELOW = { opacity: 0, y: 90, scale: 0.86, rotation: -3 };
 const CABINET_ABOVE = { opacity: 0, y: -40, scale: 0.97, rotation: 0 };
 
 export function Guides() {
@@ -139,23 +142,121 @@ export function Guides() {
     };
   }, []);
 
-  // The cabinet's entrance and exit, after the words (components/story).
+  // The entrance, in the order the owner asked for: the words first — the
+  // headline line by line, then the paragraph — and only then the cabinet,
+  // which springs up into place (a little tilt and overshoot), and then
+  // says hello: a wave of drawers pops open across it, top-left to
+  // bottom-right, and settles. This section owns
+  // its words (data-cue, not the conductor's data-words) so the cabinet can
+  // always wait for them — on a phone, where it sits under them, too.
   useEffect(() => {
     const figure = figureRef.current;
-    if (!figure) return;
+    const root = ref.current;
+    if (!figure || !root) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.set(figure, { ...CABINET_BELOW, transformOrigin: "60% 65%" });
+    const texts = [
+      ...root.querySelectorAll<HTMLElement>(".gd-intro [data-cue]"),
+    ];
+    const spans = texts.map((t) => splitWords(t));
+    for (const w of spans) gsap.set(w, { yPercent: 115 });
+    gsap.set(figure, { ...CABINET_BELOW, transformOrigin: "55% 70%" });
+
+    let wordsAt = Number.NEGATIVE_INFINITY; // when the words began (s)
+    const now = () => performance.now() / 1000;
+    const textOffs: (() => void)[] = [];
+    texts.forEach((t, i) => {
+      const onIn = (e: Event) => {
+        const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+        if (i === 0 || now() - wordsAt > 2) wordsAt = now() + delay;
+        riseWords(
+          gsap.timeline({ delay: delay + (i === 0 ? 0 : 0.12) }),
+          spans[i],
+          0,
+          from === "above" ? -115 : 115,
+        );
+      };
+      const onOut = (e: Event) => {
+        const { to } = (e as CustomEvent<CueOutDetail>).detail;
+        sinkWords(spans[i], to === "above" ? -115 : 115);
+      };
+      t.addEventListener(CUE_IN, onIn);
+      t.addEventListener(CUE_OUT, onOut);
+      textOffs.push(() => {
+        t.removeEventListener(CUE_IN, onIn);
+        t.removeEventListener(CUE_OUT, onOut);
+      });
+    });
+
+    // The hello: a wave of drawers across the cabinet, top-left to
+    // bottom-right — each pops open as a keyboard press would (the
+    // engine's own path), and since the engine keeps at most three open,
+    // every new one pushes the oldest back in: a ripple travels across the
+    // drawers. The last ones close after it. (The engine also opens drawers
+    // on its own while idle; the wave only presses closed ones, and closes
+    // only what it opened.)
+    let hello: gsap.core.Timeline | null = null;
+    let saidAt = Number.NEGATIVE_INFINITY;
+    const sayHello = () => {
+      if (now() - saidAt < 12) return;
+      const art = figure.querySelector<HTMLElement>("#cabinet-art");
+      const buttons = [
+        ...figure.querySelectorAll<HTMLButtonElement>(".drawer-target"),
+      ].filter((b) => !b.disabled);
+      if (!art?.hasAttribute("data-ready") || buttons.length < 3) return;
+      saidAt = now();
+      const box = art.getBoundingClientRect();
+      const along = (b: HTMLElement) => {
+        const r = b.getBoundingClientRect();
+        const x = (r.left + r.width / 2 - box.left) / box.width;
+        const y = (r.top + r.height / 2 - box.top) / box.height;
+        return x + y * 0.9;
+      };
+      const wave = buttons
+        .map((b) => [b, along(b)] as const)
+        .sort((p, q) => p[1] - q[1])
+        .map(([b]) => b);
+      const isOpen = (b: HTMLElement) =>
+        b.getAttribute("aria-pressed") === "true";
+      const press = (b: HTMLElement) =>
+        b.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+      const mine = new Set<HTMLElement>();
+      const STEP = 0.075;
+      hello?.kill();
+      hello = gsap.timeline();
+      wave.forEach((b, k) => {
+        hello?.call(
+          () => {
+            if (isOpen(b)) return;
+            mine.add(b);
+            press(b);
+          },
+          [],
+          k * STEP,
+        );
+      });
+      hello.call(
+        () => {
+          for (const b of mine) if (isOpen(b)) press(b);
+        },
+        [],
+        wave.length * STEP + 0.7,
+      );
+    };
+
     const onIn = (e: Event) => {
       const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+      // never ahead of the words: at least 0.65s after they began
+      const wait = Math.max(delay, wordsAt + 0.65 - now());
       gsap.fromTo(figure, from === "above" ? CABINET_ABOVE : CABINET_BELOW, {
         opacity: 1,
         y: 0,
         scale: 1,
         rotation: 0,
-        duration: 1.4,
-        delay,
-        ease: "expo.out",
+        duration: 1.1,
+        delay: wait,
+        ease: "back.out(1.5)",
         overwrite: true,
+        onComplete: from === "above" ? undefined : sayHello,
       });
     };
     const onOut = (e: Event) => {
@@ -170,10 +271,13 @@ export function Guides() {
     figure.addEventListener(CUE_IN, onIn);
     figure.addEventListener(CUE_OUT, onOut);
     return () => {
+      for (const off of textOffs) off();
       figure.removeEventListener(CUE_IN, onIn);
       figure.removeEventListener(CUE_OUT, onOut);
+      hello?.kill();
       gsap.killTweensOf(figure);
       gsap.set(figure, { clearProps: "all" });
+      for (const w of spans) gsap.set(w, { clearProps: "transform" });
     };
   }, []);
 
@@ -186,11 +290,11 @@ export function Guides() {
     >
       <section className="gd-hero" aria-labelledby="guides-title">
         <div className="gd-intro">
-          <h2 id="guides-title" data-words>
+          <h2 id="guides-title" data-cue>
             <span className="gd-line">“I’m stuck on visuals how</span>{" "}
             <span className="gd-line">do I make it appealing”</span>
           </h2>
-          <p data-words>
+          <p data-cue>
             <span className="gd-line">
               We got you, with guides on basically anything
             </span>{" "}

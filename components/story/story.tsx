@@ -168,6 +168,8 @@ const RISE: Record<string, { below: Pose; above: Pose }> = {
   "from-left": { below: { x: -28 }, above: { y: -28 } },
   fade: { below: {}, above: {} },
   bloom: { below: { scale: 0.55 }, above: { scale: 0.85 } },
+  /* a list item: in from a little low and left, one after another */
+  item: { below: { x: -18, y: 10 }, above: { y: -12 } },
 };
 const pose = (variant: string, side: Side): Pose => ({
   opacity: 0,
