@@ -323,11 +323,12 @@
 
 .hero[data-ready] .cue {
   opacity: 1;
-  animation: hero-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) 2s both;
+  /* owner: in over 0.4s (was 0.6), out quicker still */
+  animation: hero-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) 2s both;
 }
 
 .hero[data-ready] .cue svg {
-  animation: hero-bob 0.8s ease-in-out 2.6s infinite alternate;
+  animation: hero-bob 0.8s ease-in-out 2.4s infinite alternate;
 }
 
 /* scrolled: it drops away and fades (hero.tsx), and stays gone */
@@ -336,7 +337,7 @@
 }
 
 .hero .cue[data-gone="out"] {
-  animation: hero-cue-out 0.35s cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation: hero-cue-out 0.2s cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
 .hero .cue[data-gone="early"] {
@@ -372,7 +373,8 @@
     /* owner: on the right on phones (it was bottom left) */
     left: auto;
     right: calc(4 * var(--hu));
-    bottom: calc(5.2 * var(--hu));
+    /* owner: a bit more room under it on phones (was 5.2) */
+    bottom: calc(8 * var(--hu));
     /* owner: "a bit bigger on phone" (was 10.4) */
     width: calc(11.6 * var(--hu));
     margin: 0;

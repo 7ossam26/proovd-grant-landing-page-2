@@ -157,7 +157,7 @@
   flex: none;
   max-width: none;
   margin: 0 0 clamp(18px, 4cqh, 44px);
-  color: rgb(1 45 16 / 0.45);
+  color: rgb(1 45 16 / 0.3); /* owner: "a bit of a lighter grey" */
   font-size: clamp(13px, 2.2cqh, 19px);
   font-weight: 500;
   letter-spacing: 0.01em;
