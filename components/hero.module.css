@@ -282,7 +282,8 @@
    half a second after the entrance has landed (the button lands ~1.5s
    in; owner: "0.5s instead of 1s"), then bobs. Owner: "taller and a bit
    thinner … the stroke a bit thicker" — ~35% taller, ~18% narrower, its
-   outline 12 units (was 9). Outside the type group, so the face check leaves it be. */
+   outline 12 units (was 9). Then "a bit thicker … a bit bigger": shaft 22
+   units (was 18), arms ~25% thicker, ~12% bigger. Outside the type group, so the face check leaves it be. */
 .cue {
   --bob: calc(1 * var(--hu));
   position: absolute;
@@ -290,7 +291,7 @@
   left: 0;
   right: 0;
   bottom: calc(3.3 * var(--hu));
-  width: calc(5.6 * var(--hu));
+  width: calc(6.3 * var(--hu));
   margin: 0 auto;
   padding: 0;
   border: 0;
@@ -341,7 +342,7 @@
     left: auto;
     right: calc(4 * var(--hu));
     bottom: calc(5.2 * var(--hu));
-    width: calc(9.2 * var(--hu));
+    width: calc(10.4 * var(--hu));
     margin: 0;
   }
 }

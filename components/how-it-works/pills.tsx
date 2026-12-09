@@ -213,12 +213,13 @@ export function Pills({
         {/* owner: the hero's arrow, pointing right (was play/pause) */}
         <svg
           className="hiw-play__icon"
-          viewBox="-6 -3 112 112"
+          viewBox="-24 24 148 96"
           aria-hidden="true"
         >
+          {/* the hero's arrow, turned to point right */}
           <path
-            d="M38 4H62V58L84 36L100 52L50 102L0 52L16 36L38 58Z"
-            transform="rotate(-90 50 53)"
+            d="M39 4H61V99L77 83L92 98L50 140L8 98L23 83L39 99Z"
+            transform="rotate(-90 50 72)"
           />
         </svg>
       </button>

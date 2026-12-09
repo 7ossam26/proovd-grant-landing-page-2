@@ -367,7 +367,8 @@
 .hiw-play {
   width: var(--hiw-pill-h);
   height: var(--hiw-pill-h);
-  background: var(--hiw-pill-track);
+  /* owner: no circle behind it any more */
+  background: none;
   color: var(--hiw-icon);
   cursor: pointer;
   appearance: none;
@@ -386,26 +387,30 @@
 }
 /* owner: the hero's scroll arrow pointing right — mint with the
    wordmark's pale outline — and the button goes to the next card (it was
-   play/pause) */
+   play/pause). Then: no circle, and it nudges to the right on its own, the
+   way the hero's arrow bobs. */
 .hiw-play__icon {
-  width: calc(var(--hiw-play-icon-w) * 2);
-  aspect-ratio: 1;
+  width: calc(var(--hiw-play-icon-w) * 2.6);
   height: auto;
   overflow: visible;
   fill: #41ed98;
   stroke: #d1ffbf;
-  stroke-width: 9;
+  stroke-width: 12;
   stroke-linejoin: round;
   paint-order: stroke fill;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@media (hover: hover) and (pointer: fine) {
-  .hiw-play:hover .hiw-play__icon {
-    transform: translateX(8%);
+@media (prefers-reduced-motion: no-preference) {
+  .hiw-play__icon {
+    animation: hiw-nudge 0.8s ease-in-out infinite alternate;
   }
 }
-.hiw-play:active .hiw-play__icon {
-  transform: translateX(14%);
+@keyframes hiw-nudge {
+  from {
+    transform: translateX(-8%);
+  }
+  to {
+    transform: translateX(14%);
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .hiw-pill:hover .hiw-pill__dot {

@@ -274,7 +274,7 @@ export function Hero() {
         {/* owner: taller and slimmer than the first cut, with a thicker
             outline */}
         <svg viewBox="0 -4 100 152" aria-hidden="true">
-          <path d="M41 4H59V107L80 86L92 98L50 140L8 98L20 86L41 107Z" />
+          <path d="M39 4H61V99L77 83L92 98L50 140L8 98L23 83L39 99Z" />
         </svg>
       </button>
     </section>
