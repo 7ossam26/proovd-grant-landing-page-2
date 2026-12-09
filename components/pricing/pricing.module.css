@@ -359,7 +359,7 @@
   .cta {
     order: 4;
     margin-top: 0;
-    font-size: 9.2cqw;
+    font-size: 10cqw; /* owner: "a bit too small" at 9.2 (10.9 was too big) */
     white-space: nowrap;
   }
 

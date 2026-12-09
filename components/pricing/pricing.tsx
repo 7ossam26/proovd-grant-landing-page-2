@@ -26,10 +26,13 @@ const INCLUDED = [
 
 export function Pricing() {
   return (
+    // data-pace-wide: wider than a phone, the card builds in ~60% of the
+    // time (owner: "animates too slow on desktop")
     <section
       id="pricing"
       className={styles.section}
       aria-labelledby="pricing-title"
+      data-pace-wide="0.6"
     >
       <div className={styles.frame}>
         <div className={styles.card} data-pm="card">
@@ -38,15 +41,21 @@ export function Pricing() {
             className={styles.glow}
             aria-hidden="true"
             data-rise="bloom"
+            data-keep
             data-rank="3"
             data-after="0.3"
           />
           <div className={styles.main}>
-            <h2 id="pricing-title" className={styles.title} data-words>
+            <h2
+              id="pricing-title"
+              className={styles.title}
+              data-words
+              data-keep
+            >
               <span className={styles.line}>Founder’s</span>{" "}
               <span className={styles.line}>Edition</span>
             </h2>
-            <p className={styles.price} data-pm="price" data-cue>
+            <p className={styles.price} data-pm="price" data-cue data-keep>
               <span className={styles.now} data-pm="now">
                 $35
               </span>{" "}
@@ -62,6 +71,10 @@ export function Pricing() {
               href={siteConfig.founderUrl}
               data-pm="cta"
               data-cue
+              data-keep
+              data-line="1"
+              data-rank="0"
+              data-after="0"
             >
               Start Campaign
               {/* the entrance moves this box; the hover nudge moves the
@@ -83,13 +96,14 @@ export function Pricing() {
                 </svg>
               </span>
             </a>
-            <p className={styles.fine} data-rise="fade">
+            <p className={styles.fine} data-rise="fade" data-keep>
               All Proovd Acceptable Use and Privacy Policies Apply
             </p>
           </div>
           <div
             className={styles.panel}
             data-rise="from-right"
+            data-keep
             data-rise-phone="scale"
           >
             {/* a soft sheen that sweeps the glass once its points are in */}
@@ -98,15 +112,16 @@ export function Pricing() {
               aria-hidden="true"
               data-pm="sheen"
               data-cue
+              data-keep
               data-rank="3"
               data-after="0.9"
             />
-            <h3 className={styles.panelTitle} data-words>
+            <h3 className={styles.panelTitle} data-words data-keep>
               What’s included
             </h3>
             <ul className={styles.list}>
               {INCLUDED.map((item) => (
-                <li key={item} data-rise="item" data-after="0.1">
+                <li key={item} data-rise="item" data-keep data-after="0.1">
                   {item}
                 </li>
               ))}

@@ -3,7 +3,11 @@
    ~137px (11.1vw), its left edge 5.4vw in; "14 Days" 7.7vw (cap height
    ~70px) on one line, 3vw after the sticker; the line 4.5vw after that,
    ~28px (2.3vw), in two lines breaking after "off" (18em). Lengths ride the viewport so the band
-   keeps that shape. */
+   keeps that shape.
+   Owner, later (desktop): "wayy too big … the sticker and header and text
+   size, not the band itself" — the three ~40% smaller (sticker 6.8vw,
+   "14 Days" 4.6vw, the line 1.45vw), centred as a group, and the band
+   keeps its height (~15.3vw) through its padding. */
 
 .band {
   background: #f2fdff;
@@ -14,15 +18,16 @@
 
 .inner {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
   align-items: center;
-  column-gap: clamp(20px, 3vw, 64px);
-  padding: clamp(20px, 2.1vw, 44px) 5.4vw;
+  column-gap: clamp(20px, 2vw, 40px);
+  padding: clamp(28px, 4.25vw, 88px) 5.4vw;
 }
 
 .icon {
   display: block;
-  width: clamp(80px, 11.1vw, 220px);
+  width: clamp(72px, 6.8vw, 136px);
   height: auto;
   max-width: none;
 }
@@ -31,7 +36,7 @@
   margin: 0;
   max-width: none;
   color: inherit;
-  font-size: clamp(44px, 7.7vw, 160px);
+  font-size: clamp(44px, 4.6vw, 96px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -46,10 +51,10 @@
 }
 
 .sub {
-  margin: 0 0 0 clamp(8px, 1.5vw, 32px);
+  margin: 0 0 0 clamp(8px, 1vw, 20px);
   max-width: 18em;
   color: inherit;
-  font-size: clamp(16px, 2.3vw, 46px);
+  font-size: clamp(16px, 1.45vw, 28px);
   font-weight: 450;
   line-height: 1.37;
 }
@@ -59,6 +64,7 @@
 @media (max-width: 760px) {
   .inner {
     grid-template-columns: auto 1fr;
+    justify-content: stretch;
     column-gap: 16px;
     row-gap: 10px;
     padding: 32px 6vw;

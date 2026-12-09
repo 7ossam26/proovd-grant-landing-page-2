@@ -42,6 +42,9 @@ export function PricingMotion() {
     const per = price?.lastElementChild as HTMLElement | null;
     if (!card || !price || !frame || !was || !now || !per) return;
 
+    // wider than a phone, everything here is quicker (owner: "animates too
+    // slow on desktop"); the conductor passes the same pace to the cues
+    const wide = !window.matchMedia("(max-width: 760px)").matches;
     let ctx: gsap.Context | null = null;
     try {
       ctx = gsap.context(() => {
@@ -56,9 +59,15 @@ export function PricingMotion() {
             scrollTrigger: {
               trigger: frame,
               start: "top 100%",
-              end: "top 70%",
+              end: wide ? "top 84%" : "top 70%",
               scrub: 0.25,
               invalidateOnRefresh: true,
+              // grown once, it stays grown (owner: no animating out and
+              // in again as you scroll past and back)
+              onLeave: (self) => {
+                self.kill(true);
+                gsap.set(card, { scale: 1, y: 0 });
+              },
             },
           },
         );
@@ -68,10 +77,11 @@ export function PricingMotion() {
         gsap.set(was, { "--strike": 0 });
         let tl: gsap.core.Timeline | null = null;
         const onIn = (e: Event) => {
-          const { delay } = (e as CustomEvent<CueInDetail>).detail;
+          const { delay, pace = 1 } = (e as CustomEvent<CueInDetail>).detail;
           tl?.kill();
           tl = gsap
             .timeline({ delay, defaults: { ease: "expo.out" } })
+            .timeScale(1 / pace)
             .fromTo(
               was,
               { opacity: 0, y: 8 },
@@ -118,10 +128,15 @@ export function PricingMotion() {
         let ctaTl: gsap.core.Timeline | null = null;
         const ctaIn = (e: Event) => {
           if (!cta || !arrow) return;
-          const { from, delay } = (e as CustomEvent<CueInDetail>).detail;
+          const {
+            from,
+            delay,
+            pace = 1,
+          } = (e as CustomEvent<CueInDetail>).detail;
           ctaTl?.kill();
           ctaTl = gsap
             .timeline({ delay, defaults: { ease: "expo.out" } })
+            .timeScale(1 / pace)
             .fromTo(
               cta,
               {
@@ -158,15 +173,15 @@ export function PricingMotion() {
         const sheen = q("sheen");
         const sheenIn = (e: Event) => {
           if (!sheen) return;
-          const { delay } = (e as CustomEvent<CueInDetail>).detail;
+          const { delay, pace = 1 } = (e as CustomEvent<CueInDetail>).detail;
           gsap.fromTo(
             sheen,
             { xPercent: -130 },
             {
               xPercent: 130,
-              duration: 1.2,
+              duration: 1.2 * pace,
               ease: "power2.inOut",
-              delay: delay + 0.2,
+              delay: delay + 0.2 * pace,
               overwrite: true,
             },
           );

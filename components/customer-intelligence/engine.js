@@ -933,8 +933,9 @@ function build(L) {
     minis: L.ring.map(key => minis[key]).filter(Boolean),
     cx, cy: L.head.cy, rx: L.orbit.rx, ry: L.orbit.ry,
     band: {
-      left: (Number.isFinite(textL) ? h2L + textL : h2L) - 16, right: (Number.isFinite(textR) ? h2L + textR : h2L + L.head.w) + 16,
-      top: L.head.cy - h2.offsetHeight / 2 - 18, bottom: L.head.cy + h2.offsetHeight / 2 + 18,
+      /* owner: the charts "get too close to the words while spinning" — they start fading this far off */
+      left: (Number.isFinite(textL) ? h2L + textL : h2L) - 30, right: (Number.isFinite(textR) ? h2L + textR : h2L + L.head.w) + 30,
+      top: L.head.cy - h2.offsetHeight / 2 - 46, bottom: L.head.cy + h2.offsetHeight / 2 + 46,
     },
   };
   return { L, layers: [back, mid], tl, draw: render, size, faces, probe, quality, sentinel, resolveAt, orbitKit };
@@ -1061,7 +1062,7 @@ function startOrbit() {
       const y = it.y0 + (cy + ry * Math.sin(th) - it.y0) * blend;
       const crossX = Math.min(x + it.w / 2, band.right) - Math.max(x - it.w / 2, band.left) > 0;
       const ov = crossX ? Math.max(0, Math.min(y + it.h / 2, band.bottom) - Math.max(y - it.h / 2, band.top)) : 0;
-      const vis = 1 - smooth(Math.min(1, ov / (it.h * 0.45)));
+      const vis = 1 - smooth(Math.min(1, ov / (it.h * 0.35)));
       it.set.x(x - it.x0 + (it.x0 - it.w / 2 - it.m.origin.x));
       it.set.y(y - it.y0 + (it.y0 - it.h / 2 - it.m.origin.y));
       it.set.o(vis);

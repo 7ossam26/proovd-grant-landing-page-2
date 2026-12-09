@@ -37,6 +37,10 @@ import "./payments.css";
 
 const BARS = 62;
 const GOAL_BARS = 62;
+/** Where the goal card waits below its line. It is set ahead of time, so the
+ * conductor measures the card where it starts: posed only at arrival, its
+ * top would drop back over the line and flip it straight back out. */
+const GOAL_BELOW = { autoAlpha: 0, y: 70, scale: 0.965 };
 const PLANS = [
   { name: "Starter", price: 5, feats: ["30 videos a month", "Auto captions"] },
   {
@@ -278,13 +282,14 @@ export function Payments() {
       });
     };
 
-    // ── 1 · The goal card. Smoother and quicker than the dashboard's own
-    // reveal (owner: the charts were "glitchy when scrolling"): the bars
-    // rise as one wave (transforms only), then the light runs along them as
-    // the lit row's box widens (overflow hidden) — no per-bar colour
-    // changes repainting the card every frame. (A clip-path tween did the
-    // same in Chrome, but iPhones left the light off: "the dashes don't
-    // animate".)
+    // ── 1 · The goal card: the original's own reveal (owner: "I want the
+    // og one, this one is lifeless"). The card rises, the panel pops, the
+    // figures arrive, the bars spring up, then the light runs along them bar
+    // by bar — each one lights and hops — and the last lands with a wobble.
+    // The light is a second, lit row of bars over the first, each lit bar
+    // fading in (opacity, composited) instead of recolouring 62 bars every
+    // frame; each pair moves together. (A clip-path light worked in Chrome,
+    // but iPhones left it off: "the dashes don't animate".)
     const pinWidth = (node: HTMLElement | null, final: string) => {
       if (!node) return;
       const shown = node.textContent;
@@ -302,9 +307,9 @@ export function Payments() {
         gsap.set($$(".prog-panel, .prog-panel .cp, .prog-in > .cp", piece), {
           clearProps: "opacity,visibility,transform",
         });
-        gsap.set($$(".prog-bars i", piece), { scaleY: 1 });
-        const lit = $(".prog-lit", piece);
-        if (lit) gsap.set(lit, { width: "100%" });
+        gsap.set(piece, { y: 0, scale: 1 });
+        gsap.set($$(".prog-bars i", piece), { scaleY: 1, y: 0 });
+        gsap.set($$(".prog-lit i", piece), { opacity: 1 });
       } else if (kind === "money") {
         const total = $(".total", piece);
         if (total) total.textContent = money(938);
@@ -319,69 +324,111 @@ export function Payments() {
     };
     const playGoal = (tl: gsap.core.Timeline, piece: HTMLElement) => {
       const all = (sel: string) => $$(sel, piece);
-      const lit = $(".prog-lit", piece);
+      const base = all(".prog-base i");
+      const lit = all(".prog-lit i");
+      const rows = [base, lit];
+      const FILL_AT = 0.72;
+      const EACH = 0.016;
+      const fillTime = lit.length * EACH + 0.16;
       tl.fromTo(
         piece,
-        { autoAlpha: 0, y: 36, scale: 0.97 },
-        { autoAlpha: 1, y: 0, scale: 1, duration: 0.7 },
+        GOAL_BELOW,
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.8 },
         0,
       )
         .fromTo(
           all(".prog-panel"),
-          { autoAlpha: 0, y: 12, scale: 0.95 },
+          { autoAlpha: 0, scale: 0.9 },
           {
             autoAlpha: 1,
-            y: 0,
             scale: 1,
-            duration: 0.6,
-            ease: "back.out(1.4)",
+            duration: 0.65,
+            ease: "back.out(1.5)",
           },
-          0.08,
+          0.1,
         )
         .fromTo(
           all(".prog-panel .cp"),
-          { autoAlpha: 0, y: 14 },
-          { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.06 },
-          0.16,
+          { autoAlpha: 0, y: 26 },
+          { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.08 },
+          0.18,
         )
         .fromTo(
-          all(".prog-in > .cp"),
-          { autoAlpha: 0, y: 14 },
-          { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 },
-          0.24,
+          all(".prog-in > .cp:not(.end)"),
+          { autoAlpha: 0, y: 22 },
+          { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.06 },
+          0.3,
         )
         .fromTo(
-          all(".prog-base i"),
-          { scaleY: 0 },
-          { scaleY: 1, duration: 0.5, stagger: { each: 0.004 } },
-          0.28,
-        );
-      if (lit) {
-        tl.fromTo(
+          all(".prog-in > .cp.end"),
+          { autoAlpha: 0, x: 26 },
+          { autoAlpha: 1, x: 0, duration: 0.6, stagger: 0.06 },
+          0.34,
+        )
+        .fromTo(
           lit,
-          { width: "0%" },
+          { opacity: 0 },
           {
-            width: "100%",
-            duration: 0.75,
-            ease: "power2.inOut",
+            opacity: 1,
+            duration: 0.16,
+            ease: "power1.out",
+            stagger: EACH,
           },
-          0.62,
+          FILL_AT,
+        );
+      for (const row of rows) {
+        tl.fromTo(
+          row,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            duration: 0.45,
+            ease: "back.out(2.4)",
+            stagger: 0.006,
+          },
+          0.36,
+        ).fromTo(
+          row,
+          { y: 0 },
+          {
+            y: -10,
+            duration: 0.11,
+            ease: "power2.out",
+            yoyo: true,
+            repeat: 1,
+            stagger: EACH,
+          },
+          FILL_AT,
+        );
+      }
+      const last = [base[lit.length - 1], lit[lit.length - 1]].filter(Boolean);
+      if (last.length) {
+        tl.fromTo(
+          last,
+          { scaleY: 1.16 },
+          {
+            scaleY: 1,
+            duration: 0.7,
+            ease: "elastic.out(1, 0.38)",
+            immediateRender: false,
+          },
+          FILL_AT + fillTime - 0.04,
         );
       }
       tl.add(
         count(
           $(".pct", piece),
           0,
-          0.75,
-          "power2.inOut",
+          fillTime,
+          "power1.out",
           (v) => `${Math.round(v)}%`,
         ),
-        0.62,
+        FILL_AT,
       ).add(
-        count($(".amt", piece), 0, 0.8, "power3.out", (v) =>
+        count($(".amt", piece), 0, 1, "power3.out", (v) =>
           String(Math.round(v)),
         ),
-        0.3,
+        0.4,
       );
     };
 
@@ -494,7 +541,7 @@ export function Payments() {
         const words = [...wordsBox.children] as HTMLElement[];
         gsap.set(words, { autoAlpha: 0 });
         const shown = kind === "plans" ? plans : [piece];
-        gsap.set(shown, { autoAlpha: 0 });
+        gsap.set(shown, kind === "goal" ? GOAL_BELOW : { autoAlpha: 0 });
         if (kind === "money") chart.ready = false;
 
         on(wordsBox, CUE_IN, (e) => {
@@ -548,7 +595,8 @@ export function Payments() {
           else if (kind === "plans") playPlans(tl);
           else if (kind === "money") playMoney(tl, piece);
         });
-        on(piece, CUE_OUT, () => {
+        on(piece, CUE_OUT, (e) => {
+          const { to } = (e as CustomEvent<CueOutDetail>).detail;
           tl?.kill();
           if (kind === "money") chart.ready = false;
           // opacity only: nothing moves while the visitor is scrolling past
@@ -560,6 +608,9 @@ export function Payments() {
               overwrite: true,
             }),
           );
+          // gone back below: wait where the next entrance starts (further
+          // down — never back over the line)
+          if (kind === "goal" && to === "below") tl.set(piece, GOAL_BELOW);
         });
       }
     }
@@ -650,8 +701,8 @@ export function Payments() {
                   300
                 </p>
                 {/* the bars, and over them the same bars lit: the light runs
-                    along as the lit row's box widens (one element), not by
-                    recolouring 62 bars */}
+                    along as each lit bar fades in, not by recolouring 62
+                    bars */}
                 <div className="prog-bars prog-base">
                   {Array.from({ length: BARS }, (_, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: a fixed row of bars

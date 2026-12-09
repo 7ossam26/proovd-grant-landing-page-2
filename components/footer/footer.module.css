@@ -8,6 +8,12 @@
    space" — the whole composition ~22% smaller (11vw sides, so the
    wordmark is narrower; smaller links and gaps) and a clear gap above. */
 
+/* clips the footer (and its letters) while they rise from below, so they
+   never make the page longer — see footer.tsx */
+.slot {
+  overflow: clip;
+}
+
 .footer {
   display: flex;
   flex-direction: column;
@@ -63,12 +69,32 @@
   clip-path: inset(-50% -10% 0 -10%);
 }
 
+.markBox {
+  position: relative;
+}
+
+/* the whole logo holds the space (and is what screen readers get); the
+   letters draw over it, and while they animate it stays hidden */
 .mark {
   display: block;
   width: 100%;
   max-width: none;
   height: auto;
-  transform-origin: 50% 100%;
+}
+
+.letter {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+
+/* with JS on, the letters are the wordmark (footer-motion.tsx arms it) */
+.markLine[data-armed] .mark {
+  visibility: hidden;
 }
 
 .legal {

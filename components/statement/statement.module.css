@@ -3,7 +3,9 @@
    lines, the line under it near-white at ~1.4vw. Owner: not a whole screen
    — "more of a band". Its padding gives the banner's own proportion (the
    band is ~26vw tall on desktop). Sizes are in vw so the lines break where
-   the banner breaks them. */
+   the banner breaks them. Owner, later: "a bit bigger on desktop" — the
+   headline, the line and their column ~15% over the banner's (4.7vw,
+   1.63vw, 60vw), so the lines still break in the same places. */
 
 /* The section is the slot; the band is what drops into it from behind
    the hero (statement.tsx moves it — the hero's chapter is stacked above
@@ -26,13 +28,13 @@
 }
 
 .inner {
-  width: min(100%, 52vw);
+  width: min(100%, 60vw);
 }
 
 .title {
   margin: 0 auto;
   color: #42ed98;
-  font-size: 4.08vw;
+  font-size: 4.7vw;
   font-weight: 500;
   line-height: 1.17;
   letter-spacing: -0.012em;
@@ -76,9 +78,9 @@
 
 .sub {
   max-width: none;
-  margin: 2.55vw auto 0;
+  margin: 2.9vw auto 0;
   color: #f2fbf4;
-  font-size: 1.42vw;
+  font-size: 1.63vw;
   font-weight: 400;
   line-height: 1.32;
   letter-spacing: -0.004em;

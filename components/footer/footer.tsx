@@ -19,6 +19,16 @@ const APP = "https://app.proovd.co";
  * its baseline, then the ©. It plays once and stays — no exit at the very
  * bottom of the page, where an iPhone's bounce would flip it in and out.
  */
+/** P R O O V D: each letter's slice of the wordmark's width, in %. */
+const LETTERS: [number, number][] = [
+  [0, 15.3],
+  [15.3, 30.2],
+  [30.2, 48.3],
+  [48.3, 65.6],
+  [65.6, 82.8],
+  [82.8, 100],
+];
+
 const LINKS: { label: string; href: string }[] = [
   { label: "Sign up / Sign in", href: siteConfig.founderUrl },
   { label: "Acceptable Use Policy", href: `${APP}/aup` },
@@ -32,30 +42,57 @@ const LINKS: { label: string; href: string }[] = [
 
 export function Footer() {
   return (
-    <footer className={styles.footer} data-footer data-cue data-keep>
-      <nav className={styles.links} aria-label="Footer">
-        {LINKS.map((l) => (
-          <a key={l.label} className={styles.link} href={l.href}>
-            {l.label}
-          </a>
-        ))}
-      </nav>
-      {/* the line the wordmark springs up through (clips only its foot) */}
-      <div className={styles.markLine}>
-        <img
-          className={styles.mark}
-          src="/assets/proovd-logo.svg"
-          alt="Proovd"
-          width={497}
-          height={103}
-          decoding="async"
-          data-fm="mark"
-        />
-      </div>
-      <p className={styles.legal} data-fm="legal">
-        © {new Date().getFullYear()} Proovd
-      </p>
-      <FooterMotion />
-    </footer>
+    // The slot clips the footer as it rises from below: a transformed box
+    // extends the page, so while it was still lowered the page was ~90px
+    // taller, and reaching the bottom mid-entrance made the page jump.
+    <div className={styles.slot}>
+      <footer className={styles.footer} data-footer data-cue data-keep>
+        <nav className={styles.links} aria-label="Footer" data-cue data-keep>
+          {LINKS.map((l) => (
+            <a key={l.label} className={styles.link} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        {/* the line the letters spring up through (clips only their feet).
+          The wordmark is one drawing whose outline joins the letters, so
+          each letter is the same image clipped to its slice (measured off
+          the rendered logo); assembled, they are the logo. */}
+        <div className={styles.markLine} data-cue data-keep data-fm="line">
+          <div className={styles.markBox}>
+            <img
+              className={styles.mark}
+              src="/assets/proovd-logo.svg"
+              alt="Proovd"
+              width={497}
+              height={103}
+              decoding="async"
+            />
+            {LETTERS.map(([from, to], k) => (
+              <img
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed letters
+                key={k}
+                className={styles.letter}
+                src="/assets/proovd-logo.svg"
+                alt=""
+                aria-hidden="true"
+                width={497}
+                height={103}
+                decoding="async"
+                data-fm="letter"
+                style={{
+                  clipPath: `inset(-20% ${Math.max(0, 100 - to - 0.4)}% -20% ${Math.max(0, from - 0.4)}%)`,
+                  transformOrigin: `${(from + to) / 2}% 100%`,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        <p className={styles.legal} data-fm="legal">
+          © {new Date().getFullYear()} Proovd
+        </p>
+        <FooterMotion />
+      </footer>
+    </div>
   );
 }
