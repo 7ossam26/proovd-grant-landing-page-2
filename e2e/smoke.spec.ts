@@ -391,6 +391,15 @@ test.describe("on a phone", () => {
           cs.findIndex((c) => !c.hasAttribute("aria-hidden")),
         );
     await expect.poll(front).toBe(0);
+    // the Guides cabinet (next section) starts its WebGL engine while this
+    // one is on screen; in headless Chrome that is software and blocks the
+    // page for a moment — let it finish before timing swipes
+    await expect(page.locator("#cabinet-art")).toHaveAttribute(
+      "data-ready",
+      "",
+      { timeout: 20_000 },
+    );
+    await page.waitForTimeout(500);
     for (let k = 1; k <= 3; k++) {
       await swipe(320, 120);
       await expect.poll(front).toBe(k);

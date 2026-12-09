@@ -1,31 +1,41 @@
 import { siteConfig } from "@/lib/site-config";
 import styles from "./footer.module.css";
 
+/** The Proovd app (app.proovd.co) owns the policy pages. */
+const APP = "https://app.proovd.co";
+
 /**
- * The page's ending: deep green, the masthead's links, and the wordmark at
- * full width. Each piece is a cue (components/story) and comes in as it is
- * on screen: the tagline's words rise, the links, the wordmark grows up
- * into place, then the ©.
+ * Owner's footer (2026-12-09, from their screenshot): deep green with
+ * rounded top corners, four columns of underlined links, then the wordmark.
+ * Read across the rows as in the screenshot; on phones, two columns.
+ * Policy links go to the app's own pages; "For Payment Processors" has no
+ * page of its own there, so it goes to the app's Safety page (which sets
+ * out the Stripe-aligned rules).
+ *
+ * Each piece is a cue (components/story): the links come up, then the
+ * wordmark grows up into place, then the ©.
  */
+const LINKS: { label: string; href: string }[] = [
+  { label: "Sign up / Sign in", href: siteConfig.founderUrl },
+  { label: "Acceptable Use Policy", href: `${APP}/aup` },
+  { label: "Fulfillment Policy", href: `${APP}/fulfillment` },
+  { label: "For Payment Processors", href: `${APP}/safety` },
+  { label: "For Content Creators", href: siteConfig.affiliateUrl },
+  { label: "Terms of Service", href: `${APP}/terms` },
+  { label: "Refund Policy", href: `${APP}/refunds` },
+  { label: "Get in touch", href: "mailto:support@proovd.co" },
+];
+
 export function Footer() {
   return (
     <footer className={styles.footer} data-footer>
-      <div className={styles.top}>
-        <p className={styles.line} data-words>
-          {siteConfig.tagline}
-        </p>
-        <nav className={styles.links} aria-label="Footer" data-rise>
-          <a className={styles.link} href="mailto:support@proovd.co">
-            Contact us
+      <nav className={styles.links} aria-label="Footer" data-rise>
+        {LINKS.map((l) => (
+          <a key={l.label} className={styles.link} href={l.href}>
+            {l.label}
           </a>
-          <a className={styles.link} href={siteConfig.affiliateUrl}>
-            Got an audience?
-          </a>
-          <a className={styles.join} href={siteConfig.founderUrl}>
-            Jump in
-          </a>
-        </nav>
-      </div>
+        ))}
+      </nav>
       <img
         className={styles.mark}
         src="/assets/proovd-logo.svg"

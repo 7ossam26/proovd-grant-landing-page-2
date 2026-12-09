@@ -387,6 +387,7 @@ export function Loader({ holdAt }: { holdAt?: number } = {}) {
         { src: "/guides/poster.webp", bytes: 30_724 },
         { src: "/guides/seed.webp", bytes: 22_598 },
         { src: "/pricing/sky.webp", bytes: 10_356 },
+        { src: "/assets/calendar.webp", bytes: 41_274 },
       );
       // Registered now (so the count's total is right from the start), but
       // fetched only once what is on screen is in — or after FIRST_MS.

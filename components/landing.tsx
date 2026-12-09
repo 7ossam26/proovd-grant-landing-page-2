@@ -1,4 +1,5 @@
 import { CustomerIntelligence } from "@/components/customer-intelligence/customer-intelligence";
+import { Days } from "@/components/days/days";
 import { Faq } from "@/components/faq/faq";
 import { Footer } from "@/components/footer/footer";
 import { Guides } from "@/components/guides/guides";
@@ -44,12 +45,15 @@ export function Landing({ loaderHoldAt }: { loaderHoldAt?: number }) {
           <Payments />
         </Chapter>
         <Chapter theme="light" order={6}>
-          <CustomerIntelligence />
+          <Days />
         </Chapter>
         <Chapter theme="light" order={7}>
-          <Pricing />
+          <CustomerIntelligence />
         </Chapter>
         <Chapter theme="light" order={8}>
+          <Pricing />
+        </Chapter>
+        <Chapter theme="light" order={9}>
           <Faq />
         </Chapter>
       </main>
