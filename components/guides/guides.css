@@ -271,8 +271,13 @@ html[data-cabinet-entry] .gd-intro {
   .gd-cabinet {
     height: 100vw;
   }
+  /* owner: "isn't centered on phone" — the lens drew the cabinet's frame
+     ~1.75% of the box's width left of centre (its 3D left side shows).
+     The lens magnifies a move of the box about 2×, so the box sits 0.875%
+     right (measured off the rendered lens at 375, 393 and 430px; the
+     section clips the spare edge) */
   #cabinet-art {
-    left: 0;
+    left: 0.875%;
     width: 100%;
   }
 }
