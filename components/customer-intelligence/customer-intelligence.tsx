@@ -11,10 +11,10 @@
  * The scene is the owner's engine (engine.js), mounted into #ci-frame once.
  * It plays on its own clock once the middle of the section is well on
  * screen. While it plays the page holds (owner: "make sure the user can't
- * scroll past while the animation is playing") — but never feels stuck
- * (owner, on phones: "the scrolling gets stuck"): a push to scroll on
- * fast-forwards the story (2.6×, then faster), so it ends within a second
- * or so of the visitor wanting to move on, then lets go. Scrolling up
+ * scroll past while the animation is playing") at the story's own pace
+ * (owner, 2026-12-09: scrolling must not speed it up — it used to
+ * fast-forward on each push), and lets go when it ends (9s at most).
+ * Scrolling up
  * still works: the story pauses when the section leaves the screen and
  * the hold lets go; it resumes when the scene is back in the middle. As
  * the scene scrolls away it fades out, and back in on return
@@ -34,9 +34,9 @@ const DOWN_KEYS = new Set(["ArrowDown", "PageDown", " ", "Spacebar", "End"]);
 let mounted = false;
 
 /**
- * Holds downward scrolling while `engage()`d — and turns every blocked push
- * into `onPush` (the engine's hurry), so the visitor's scroll fast-forwards
- * the story instead of feeling stuck. Its listeners exist only while it
+ * Holds downward scrolling while `engage()`d; every blocked push is passed
+ * to `onPush` (now a no-op — the owner didn't want pushes to speed the
+ * story up, which the engine's `hurry()` did). Its listeners exist only while it
  * holds: a non-passive touch listener on the window makes every swipe on
  * the page wait for JavaScript, which is what made phone scrolling jumpy.
  */
@@ -122,12 +122,13 @@ export function CustomerIntelligence() {
     if (!frame) return;
     mounted = true;
     let cancelled = false;
-    let hurry = () => {};
-    const hold = scrollHold(frame, () => hurry());
+    // Owner (2026-12-09): scrolling must not speed the story up — a push
+    // while it plays just waits; the story keeps its own pace.
+    const hold = scrollHold(frame, () => {});
     import("./engine.js")
       .then(({ mountCustomerIntelligence }) => {
         if (cancelled) return;
-        const api = mountCustomerIntelligence({
+        mountCustomerIntelligence({
           gsap,
           photos: PHOTOS,
           onPlay: hold.engage,
@@ -137,7 +138,6 @@ export function CustomerIntelligence() {
             window.dispatchEvent(new Event(CI_DONE));
           },
         });
-        hurry = api.hurry;
       })
       // A failed scene leaves an empty section, never a broken page.
       .catch(() => hold.release());

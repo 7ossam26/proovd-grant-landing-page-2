@@ -45,10 +45,10 @@ export function Landing({ loaderHoldAt }: { loaderHoldAt?: number }) {
           <Payments />
         </Chapter>
         <Chapter theme="light" order={6}>
-          <Days />
+          <CustomerIntelligence />
         </Chapter>
         <Chapter theme="light" order={7}>
-          <CustomerIntelligence />
+          <Days />
         </Chapter>
         <Chapter theme="light" order={8}>
           <Pricing />

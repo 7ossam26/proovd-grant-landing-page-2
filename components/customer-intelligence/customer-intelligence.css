@@ -77,33 +77,73 @@
   font-weight: 700;
 }
 
-/* Notifications: one stack in the middle that flips faster than anyone could read it. */
+/* Notifications: one stack in the middle that flips faster than anyone could read it. Owner (2026-12-09): iOS
+   notifications — a frosted, translucent light card, the sender's round photo with the app's badge on its corner,
+   the app name and "now" on the top line and the message under it, in the system font (SF Pro on Apple devices). */
 .ci .nc {
   left: 0;
   top: 0;
   opacity: 0.001;
   display: flex;
   align-items: center;
-  background: #fcfcfc; /* owner: #FCFCFC (was #fafafa) */
-  box-shadow: inset 0 0 0 1.5px #e3e7e5;
-  color: #012d10;
-  font-weight: 500;
+  background: rgb(244 244 246 / 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.08),
+    0 1px 3px rgb(0 0 0 / 0.05),
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  color: #000;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+    Satoshi, sans-serif;
+  font-weight: 400;
   letter-spacing: -0.01em;
-  line-height: 1.18;
+  line-height: 1.22;
   will-change: transform, opacity;
   transform-origin: 50% 0%;
 }
 .ci__layer .nc > * {
   position: static;
 }
-.ci .nc__av {
+.ci .nc__icon {
+  position: relative;
   flex: none;
-  border-radius: 50%;
   display: block;
+}
+.ci .nc__av {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
   max-width: none; /* proovd.css caps img at 100% */
 }
-.ci .nc__tx {
+/* the app badge, iOS-style, on the photo's lower-right corner */
+.ci .nc__app {
+  position: absolute;
+  right: -8%;
+  bottom: -8%;
+  display: block;
+  max-width: none;
+  border-radius: 24%;
+  box-shadow: 0 0 0 2px rgb(244 244 246);
+}
+.ci .nc__body {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08em;
+}
+.ci .nc__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.ci .nc__name {
+  font-weight: 600;
+}
+.ci .nc__tx {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -116,12 +156,12 @@
   -webkit-box-orient: vertical;
 }
 .ci .nc__tx b {
-  font-weight: 700;
+  font-weight: 600;
 }
 .ci .nc__time {
   flex: none;
-  color: #8c8c8c;
-  font-weight: 500;
+  color: rgb(60 60 67 / 0.6);
+  font-weight: 400;
 }
 
 /* Charts: each Backers Feedback screen, small, straight on the page. Each starts empty; its dots draw it first. */

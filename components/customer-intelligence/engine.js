@@ -81,12 +81,13 @@ const TABLET = {
 const PHONE = {
   name: 'phone', W: 390, H: 727, maxW: 460,
   head: { cy: 370, w: 362, size1: 34, size2: 19, gap: 10 },
-  card: { y: 370, w: 376, h: 78, av: 50, size: 21, small: 14, pad: 14, gap: 12, radius: 24, peek: 10 }, /* owner: bigger on phones — readable (was 330 wide, 15px; ~17-18px on screen once the stage is fitted) */
+  card: { y: 370, w: 376, h: 96, av: 50, size: 19, small: 15, pad: 14, gap: 12, radius: 24, peek: 10 }, /* owner: bigger on phones — readable (was 330 wide, 15px); then iOS notifications: "Proovd" over a message of up to two lines */
   rows: [row(262, 40, 37, 11, 1.1, 1, 1, 0), row(206, 28, 26, 7, 1.4, 0.74, 0.86, 1.3), row(160, 21, 19, 5, 1.7, 0.56, 0.7, 0.7), row(122, 15, 14, 4, 2, 0.4, 0.52, 2.1), row(92, 11, 10, 3, 2.3, 0.3, 0.4, 3),
     row(466, 28, 26, 7, 1.4, 0.74, 0.86, 2.6), row(514, 22, 20, 6, 1.6, 0.62, 0.74, 3.4), row(556, 16, 15, 4, 1.9, 0.48, 0.6, 4.4), row(592, 12, 11, 3, 2.2, 0.36, 0.48, 5.1), row(622, 9, 8, 2, 2.5, 0.28, 0.38, 5.8)],
   V: 100, boost: 1.6, omega: 1.5, mask: 4.5, pilePitch: 30, nPile: 11,
-  /* Smaller charts (owner), on an oval ring: ellipse rx 150, ry 300, at ±30°, ±70°, ±110°, ±150°. */
-  charts: { buying: [20, 183, 0.25], sentiment: [99, 51, 0.25], reasons: [201, 51, 0.25], tools: [280, 183, 0.25], questions: [280, 483, 0.25], breakdown: [201, 615, 0.25], notes: [99, 615, 0.25], backers: [20, 483, 0.25] },
+  /* On an oval ring around the words (ellipse rx 150, ry 300). Owner: smaller (0.34 → 0.25), then "a bit bigger on
+     mobile" (→ 0.30, 108 × 89 units): the same centres, the top and bottom pairs eased apart so they never touch. */
+  charts: { buying: [11, 176, 0.3], sentiment: [84, 44, 0.3], reasons: [198, 44, 0.3], tools: [271, 176, 0.3], questions: [271, 476, 0.3], breakdown: [198, 608, 0.3], notes: [84, 608, 0.3], backers: [11, 476, 0.3] },
   iw: 360, ih: 296, sentimentMode: 'rows', sentimentIw: 360,
   ring: ['buying', 'sentiment', 'reasons', 'tools', 'questions', 'breakdown', 'notes', 'backers'],
 };
@@ -598,9 +599,11 @@ function build(L) {
   const cardPhoto = n => (n < 5 ? FIVE_PHOTOS[n] : (n * 3 + 1) % NP);
   const cards = arrivals.map((_, n) => {
     const html = n < 5 ? FIVE[n] : FLOOD[(n - 5) % FLOOD.length];
-    const ring = n < 5 ? `box-shadow:0 0 0 ${Math.max(2, CD.av * 0.06)}px ${C.mint}` : '';
+    /* Owner (2026-12-09): iOS notifications — the sender's photo with the Proovd app badge on its corner, "Proovd"
+       and "now" on the top line, the message under it (customer-intelligence.css draws the rest). */
+    const badge = Math.round(CD.av * 0.42);
     const c = el('div', `nc${L.name === 'phone' ? ' is-wrap' : ''}`, { width: CD.w, height: CD.h, left: cardX, top: CD.y - CD.h / 2, padding: `0 ${CD.pad + 4}px 0 ${CD.pad}px`, gap: `${CD.gap}px`, borderRadius: `${CD.radius}px`, fontSize: CD.size },
-      `<img class="nc__av" src="${PHOTOS[cardPhoto(n)]}" alt="" style="width:${CD.av}px;height:${CD.av}px;${ring}"><span class="nc__tx">${html}</span><span class="nc__time" style="font-size:${CD.small}px">now</span>`);
+      `<span class="nc__icon" style="width:${CD.av}px;height:${CD.av}px"><img class="nc__av" src="${PHOTOS[cardPhoto(n)]}" alt="" style="width:${CD.av}px;height:${CD.av}px"><img class="nc__app" src="/assets/Proovd-favicon.svg" alt="" style="width:${badge}px;height:${badge}px"></span><span class="nc__body"><span class="nc__top"><span class="nc__name">Proovd</span><span class="nc__time" style="font-size:${CD.small}px">now</span></span><span class="nc__tx">${html}</span></span>`);
     mid.appendChild(c);
     return c;
   });

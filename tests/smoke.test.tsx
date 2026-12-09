@@ -41,8 +41,8 @@ describe("landing page smoke test", () => {
       "how-it-works",
       "guides",
       "payments",
-      "days",
       "ci",
+      "days",
       "pricing",
       "faq",
     ]);
