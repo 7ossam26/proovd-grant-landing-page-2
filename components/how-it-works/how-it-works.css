@@ -151,6 +151,18 @@
 .hiw-card__space--bottom {
   flex: 46.45 1 0;
 }
+/* owner: "swipe right →" at the very foot of each card, with some room
+   under it */
+.hiw-card__swipe {
+  flex: none;
+  max-width: none;
+  margin: 0 0 clamp(18px, 4cqh, 44px);
+  color: rgb(1 45 16 / 0.45);
+  font-size: clamp(13px, 2.2cqh, 19px);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
 /* owner: the videos "a bit bigger on desktop" — ~13% over the original's
    48cqw / 46.97cqh (phones keep their own rule below) */
 .hiw-tv {
@@ -367,8 +379,7 @@
 .hiw-play {
   width: var(--hiw-pill-h);
   height: var(--hiw-pill-h);
-  /* owner: no circle behind it any more */
-  background: none;
+  background: var(--hiw-pill-track);
   color: var(--hiw-icon);
   cursor: pointer;
   appearance: none;
@@ -385,32 +396,26 @@
   outline: 2px solid var(--hiw-ink);
   outline-offset: 2px;
 }
-/* owner: the hero's scroll arrow pointing right — mint with the
-   wordmark's pale outline — and the button goes to the next card (it was
-   play/pause). Then: no circle, and it nudges to the right on its own, the
-   way the hero's arrow bobs. */
 .hiw-play__icon {
-  width: calc(var(--hiw-play-icon-w) * 2.6);
+  width: var(--hiw-play-icon-w);
+  aspect-ratio: 8.2 / 10.4;
+  fill: currentColor;
+  grid-area: 1 / 1;
   height: auto;
-  overflow: visible;
-  fill: #41ed98;
-  stroke: #d1ffbf;
-  stroke-width: 12;
-  stroke-linejoin: round;
-  paint-order: stroke fill;
+  transition:
+    opacity 0.22s,
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .hiw-play__icon {
-    animation: hiw-nudge 0.8s ease-in-out infinite alternate;
-  }
+.hiw-play__icon--play {
+  transform: translate(6%);
 }
-@keyframes hiw-nudge {
-  from {
-    transform: translateX(-8%);
-  }
-  to {
-    transform: translateX(14%);
-  }
+.hiw-play[data-playing="true"] .hiw-play__icon--play {
+  opacity: 0;
+  transform: translate(6%) scale(0.6);
+}
+.hiw-play[data-playing="false"] .hiw-play__icon--pause {
+  opacity: 0;
+  transform: scale(0.6);
 }
 @media (hover: hover) and (pointer: fine) {
   .hiw-pill:hover .hiw-pill__dot {

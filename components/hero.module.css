@@ -291,7 +291,8 @@
   left: 0;
   right: 0;
   bottom: calc(3.3 * var(--hu));
-  width: calc(5.7 * var(--hu)); /* owner: "a bit smaller on desktop" (was 6.3) */
+  /* owner: "a bit smaller on desktop" (was 6.3) */
+  width: calc(5.7 * var(--hu));
   margin: 0 auto;
   padding: 0;
   border: 0;
@@ -372,7 +373,8 @@
     left: auto;
     right: calc(4 * var(--hu));
     bottom: calc(5.2 * var(--hu));
-    width: calc(11.6 * var(--hu)); /* owner: "a bit bigger on phone" (was 10.4) */
+    /* owner: "a bit bigger on phone" (was 10.4) */
+    width: calc(11.6 * var(--hu));
     margin: 0;
   }
 }

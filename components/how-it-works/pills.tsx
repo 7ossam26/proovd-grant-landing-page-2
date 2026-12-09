@@ -26,15 +26,17 @@ export type PillsHandle = {
 export function Pills({
   steps,
   active,
+  playing,
   onSelect,
-  onNext,
+  onTogglePlay,
   title,
   ref,
 }: {
   steps: Step[];
   active: number;
+  playing: boolean;
   onSelect: (index: number) => void;
-  onNext: () => void;
+  onTogglePlay: () => void;
   title?: string;
   ref?: Ref<PillsHandle>;
 }) {
@@ -207,20 +209,24 @@ export function Pills({
       <button
         type="button"
         className="hiw-play"
-        onClick={onNext}
-        aria-label="Next"
+        data-playing={playing ? "true" : "false"}
+        onClick={onTogglePlay}
+        aria-label={playing ? "Pause" : "Play"}
       >
-        {/* owner: the hero's arrow, pointing right (was play/pause) */}
         <svg
-          className="hiw-play__icon"
-          viewBox="-24 24 148 96"
+          className="hiw-play__icon hiw-play__icon--pause"
+          viewBox="0 0 8.2 10.4"
           aria-hidden="true"
         >
-          {/* the hero's arrow, turned to point right */}
-          <path
-            d="M39 4H61V99L77 83L92 98L50 140L8 98L23 83L39 99Z"
-            transform="rotate(-90 50 72)"
-          />
+          <rect x="0" y="0" width="2.3" height="10.4" rx="0.35" />
+          <rect x="5.9" y="0" width="2.3" height="10.4" rx="0.35" />
+        </svg>
+        <svg
+          className="hiw-play__icon hiw-play__icon--play"
+          viewBox="0 0 8.2 10.4"
+          aria-hidden="true"
+        >
+          <path d="M1 .62v9.16c0 .48.53.77.93.5l6.62-4.58a.6.6 0 0 0 0-.99L1.93.12A.6.6 0 0 0 1 .62Z" />
         </svg>
       </button>
     </div>
