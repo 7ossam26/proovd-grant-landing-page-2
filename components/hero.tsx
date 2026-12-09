@@ -120,10 +120,17 @@ export function Hero() {
     const fitType = () => {
       // The entrance moves the type (hero.module.css); measuring mid-flight
       // would read the moving words, not where they land. Measure after.
+      // Not the scroll arrow's: it bobs for good and isn't measured.
       const moving =
         root
           .getAnimations?.({ subtree: true })
-          .filter((a) => a.playState === "running") ?? [];
+          .filter(
+            (a) =>
+              a.playState === "running" &&
+              !(
+                (a.effect as KeyframeEffect | null)?.target as Element | null
+              )?.closest?.("[data-hero-cue]"),
+          ) ?? [];
       if (moving.length) {
         Promise.all(moving.map((a) => a.finished)).then(schedule, schedule);
         return;
@@ -244,6 +251,30 @@ export function Hero() {
           Start
         </a>
       </div>
+      {/* owner: an arrow that shows after a second of waiting and bobs —
+          bottom centre on wider screens, bottom left on phones. Tapping it
+          takes you past the hero. */}
+      <button
+        type="button"
+        className={styles.cue}
+        aria-label="Scroll down"
+        data-hero-cue
+        onClick={() => {
+          const hero = rootRef.current;
+          if (!hero) return;
+          const still = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          window.scrollTo({
+            top: hero.getBoundingClientRect().bottom + window.scrollY,
+            behavior: still ? "auto" : "smooth",
+          });
+        }}
+      >
+        <svg viewBox="-7 -3 114 112" aria-hidden="true">
+          <path d="M38 4H62V58L84 36L100 52L50 102L0 52L16 36L38 58Z" />
+        </svg>
+      </button>
     </section>
   );
 }

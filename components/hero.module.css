@@ -275,9 +275,79 @@
   }
 }
 
+/* ── The scroll arrow (owner: "show up after one sec of waiting and
+   animate up and down … screen centre on desktop"): the wordmark's own
+   colours (mint, its pale #D1FFBF outline), bottom centre — on phones
+   bottom left, under the type's left edge (the owner's mock). It pops in
+   a second after the entrance has landed (the button lands ~1.5s in),
+   then bobs. Outside the type group, so the face check leaves it be. */
+.cue {
+  --bob: calc(1 * var(--hu));
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: calc(3.3 * var(--hu));
+  width: calc(6.5 * var(--hu));
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cue svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: #41ed98;
+  stroke: #d1ffbf;
+  stroke-width: 9;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.cue:focus-visible {
+  outline: 2px solid #41ed98;
+  outline-offset: 4px;
+}
+
+.hero[data-armed] .cue {
+  opacity: 0;
+}
+
+.hero[data-ready] .cue {
+  opacity: 1;
+  animation: hero-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) 2.5s both;
+}
+
+.hero[data-ready] .cue svg {
+  animation: hero-bob 0.8s ease-in-out 3.1s infinite alternate;
+}
+
+@keyframes hero-bob {
+  to {
+    transform: translateY(var(--bob));
+  }
+}
+
+@media (max-aspect-ratio: 5 / 4) {
+  .cue {
+    --bob: calc(2.4 * var(--hu));
+    left: calc(4 * var(--hu));
+    right: auto;
+    bottom: calc(5.2 * var(--hu));
+    width: calc(10.9 * var(--hu));
+    margin: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero[data-ready] .item,
-  .hero[data-ready] .hline {
+  .hero[data-ready] .hline,
+  .hero[data-ready] .cue,
+  .hero[data-ready] .cue svg {
     animation: none;
   }
 }

@@ -384,26 +384,28 @@
   outline: 2px solid var(--hiw-ink);
   outline-offset: 2px;
 }
+/* owner: the hero's scroll arrow pointing right — mint with the
+   wordmark's pale outline — and the button goes to the next card (it was
+   play/pause) */
 .hiw-play__icon {
-  width: var(--hiw-play-icon-w);
-  aspect-ratio: 8.2 / 10.4;
-  fill: currentColor;
-  grid-area: 1 / 1;
+  width: calc(var(--hiw-play-icon-w) * 2);
+  aspect-ratio: 1;
   height: auto;
-  transition:
-    opacity 0.22s,
-    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow: visible;
+  fill: #41ed98;
+  stroke: #d1ffbf;
+  stroke-width: 9;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.hiw-play__icon--play {
-  transform: translate(6%);
+@media (hover: hover) and (pointer: fine) {
+  .hiw-play:hover .hiw-play__icon {
+    transform: translateX(8%);
+  }
 }
-.hiw-play[data-playing="true"] .hiw-play__icon--play {
-  opacity: 0;
-  transform: translate(6%) scale(0.6);
-}
-.hiw-play[data-playing="false"] .hiw-play__icon--pause {
-  opacity: 0;
-  transform: scale(0.6);
+.hiw-play:active .hiw-play__icon {
+  transform: translateX(14%);
 }
 @media (hover: hover) and (pointer: fine) {
   .hiw-pill:hover .hiw-pill__dot {

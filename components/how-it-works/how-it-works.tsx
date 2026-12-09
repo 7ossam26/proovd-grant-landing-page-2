@@ -30,7 +30,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import type { Draggable as DraggableT } from "gsap/Draggable";
 import type { InertiaPlugin as InertiaT } from "gsap/InertiaPlugin";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import {
   CUE_IN,
   CUE_OUT,
@@ -79,7 +79,8 @@ const lines = (body: string | string[]) =>
 
 type Api = {
   goTo?: (index: number) => void;
-  setPlaying?: (playing: boolean) => void;
+  /** the next card, round to the first after the last */
+  next?: () => void;
   onCardFinished?: (index: number) => void;
 };
 
@@ -108,7 +109,6 @@ export function HowItWorks({
   const pills = useRef<PillsHandle>(null);
   const api = useRef<Api>({});
   const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(true);
 
   useGSAP(
     () => {
@@ -597,9 +597,9 @@ export function HowItWorks({
 
       api.current = {
         goTo: (k) => goTo(k, "click"),
-        setPlaying: (p) => {
-          s.playing = p;
-          syncPlayback();
+        next: () => {
+          const from = s.motionTarget ?? s.index;
+          goTo(from >= count - 1 ? 0 : from + 1, "click");
         },
         onCardFinished: cardFinished,
       };
@@ -639,10 +639,6 @@ export function HowItWorks({
     },
     { scope: sectionRef, dependencies: [count, autoplay] },
   );
-
-  useEffect(() => {
-    api.current.setPlaying?.(playing);
-  }, [playing]);
 
   return (
     <section
@@ -713,9 +709,8 @@ export function HowItWorks({
         ref={pills}
         steps={steps}
         active={active}
-        playing={playing}
         onSelect={(k) => api.current.goTo?.(k)}
-        onTogglePlay={() => setPlaying((p) => !p)}
+        onNext={() => api.current.next?.()}
         title={title}
       />
     </section>
