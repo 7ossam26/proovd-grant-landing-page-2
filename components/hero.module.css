@@ -278,7 +278,7 @@
 /* ── The scroll arrow (owner: "show up after one sec of waiting and
    animate up and down … screen centre on desktop"): the wordmark's own
    colours (mint, its pale #D1FFBF outline), bottom centre — on phones
-   bottom left, under the type's left edge (the owner's mock). It pops in
+   bottom right, as far in as the type is on the left. It pops in
    half a second after the entrance has landed (the button lands ~1.5s
    in; owner: "0.5s instead of 1s"), then bobs. Owner: "taller and a bit
    thinner … the stroke a bit thicker" — ~35% taller, ~18% narrower, its
@@ -337,8 +337,9 @@
 @media (max-aspect-ratio: 5 / 4) {
   .cue {
     --bob: calc(2.4 * var(--hu));
-    left: calc(4 * var(--hu));
-    right: auto;
+    /* owner: on the right on phones (it was bottom left) */
+    left: auto;
+    right: calc(4 * var(--hu));
     bottom: calc(5.2 * var(--hu));
     width: calc(9.2 * var(--hu));
     margin: 0;

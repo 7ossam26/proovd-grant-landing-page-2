@@ -252,7 +252,7 @@ export function Hero() {
         </a>
       </div>
       {/* owner: an arrow that shows after a second of waiting and bobs —
-          bottom centre on wider screens, bottom left on phones. Tapping it
+          bottom centre on wider screens, bottom right on phones. Tapping it
           takes you past the hero. */}
       <button
         type="button"
