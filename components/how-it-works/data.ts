@@ -117,15 +117,6 @@ export const STEPS: Step[] = [
       "across socials, podcasts, newsletters, blogs, and campuses.",
     ],
     clips: [
-      clip("hiw-3a", {
-        creator: {
-          platform: "youtube",
-          label: "Youtuber",
-          stat: "84k subs",
-          handle: "@sofiadoesla",
-          likes: [2318, 2407],
-        },
-      }),
       clip("hiw-3b", {
         creator: {
           platform: "spotify",
@@ -142,6 +133,16 @@ export const STEPS: Step[] = [
           stat: "9.2k readers",
           handle: "@leowrites",
           likes: [1546, 1689],
+        },
+      }),
+      // owner (2026-12-09): the YouTuber plays third
+      clip("hiw-3a", {
+        creator: {
+          platform: "youtube",
+          label: "Youtuber",
+          stat: "84k subs",
+          handle: "@sofiadoesla",
+          likes: [2318, 2407],
         },
       }),
       clip("hiw-3d", {

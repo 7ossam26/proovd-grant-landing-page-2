@@ -42,21 +42,21 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteConfig.siteUrl,
     siteName: siteConfig.name,
-    title: siteConfig.defaultTitle,
+    title: siteConfig.shareTitle,
     description: siteConfig.description,
     images: [
       {
         url: siteConfig.ogImage,
         width: 1200,
         height: 630,
-        alt: "Proovd — validate your idea with real pre-orders",
+        alt: "Proovd — Your startup Proovd.",
       },
     ],
   },
   twitter: {
     // Handle intentionally omitted — the X account isn't live yet.
     card: "summary_large_image",
-    title: siteConfig.defaultTitle,
+    title: siteConfig.shareTitle,
     description: siteConfig.description,
     images: [siteConfig.ogImage],
   },

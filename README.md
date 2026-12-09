@@ -72,7 +72,7 @@ are set — development stays free of third-party scripts.
 ## Assets to replace before launch
 
 - `app/favicon.ico` (create-next-app default) and app icons.
-- `public/og.png` — default Open Graph / Twitter share image (1200×630).
+- `public/og.jpg` — the link-preview image (1200×630): the wordmark on the sky, "Your startup Proovd."
 - `siteConfig.defaultTitle` in `lib/site-config.ts` is still just "Proovd".
 
 ## Deployment

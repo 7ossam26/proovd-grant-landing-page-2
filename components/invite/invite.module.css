@@ -42,12 +42,13 @@
   text-align: center;
 }
 
-/* owner: "a bit smaller" (was 4.6vw, 10vw on phones) */
+/* owner: "a bit smaller" twice (4.6vw → 3.9vw → 3.4vw; phones 10vw →
+   8.6vw → 7.6vw) */
 .title {
   max-width: 14em;
   margin: 0 auto;
   color: #012d10;
-  font-size: clamp(34px, 3.9vw, 78px);
+  font-size: clamp(30px, 3.4vw, 68px);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -58,7 +59,8 @@
   max-width: 29em;
   margin: clamp(16px, 1.5vw, 28px) auto 0;
   color: #013f17;
-  font-size: clamp(17px, 1.42vw, 26px);
+  /* owner: "a bit bigger" (was 1.42vw, at least 17px) */
+  font-size: clamp(19px, 1.62vw, 30px);
   font-weight: 450;
   line-height: 1.42;
   text-wrap: balance;
@@ -289,7 +291,7 @@
   }
 
   .title {
-    font-size: clamp(30px, 8.6vw, 44px);
+    font-size: clamp(28px, 7.6vw, 40px);
   }
 
   .form {

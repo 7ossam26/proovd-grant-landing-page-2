@@ -52,8 +52,11 @@ export const siteConfig = {
   affiliateUrl: "https://app.proovd.co/affiliate/login",
 
   /**
-   * Default Open Graph / Twitter share image, served from /public.
-   * TODO(owner): add public/og.png (1200x630).
+   * Link previews (WhatsApp, Instagram, iMessage, X…): the share image —
+   * the wordmark on the pricing sky with the share title under it, 1200×630
+   * (owner, 2026-12-09) — and the title they show. The tab title stays
+   * `defaultTitle`.
    */
-  ogImage: "/og.png",
+  ogImage: "/og.jpg",
+  shareTitle: "Your startup Proovd.",
 } as const;

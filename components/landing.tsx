@@ -6,6 +6,7 @@ import { Guides } from "@/components/guides/guides";
 import { Hero } from "@/components/hero";
 import { HowItWorks } from "@/components/how-it-works/how-it-works";
 import { Loader } from "@/components/loader";
+import { MailFallback } from "@/components/mail-fallback";
 import { Nav } from "@/components/nav/nav";
 import { Payments } from "@/components/payments/payments";
 import { Pricing } from "@/components/pricing/pricing";
@@ -58,6 +59,7 @@ export function Landing({ loaderHoldAt }: { loaderHoldAt?: number }) {
       </main>
       <Footer />
       <Story />
+      <MailFallback />
     </>
   );
 }

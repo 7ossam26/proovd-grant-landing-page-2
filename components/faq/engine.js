@@ -68,7 +68,7 @@ export function mountFaq({ gsap, host, root }) {
       ['them', 'then their plans get charged straight to your own stripe. proovd never holds your money'],
       ['me', 'how long till it hits my bank'],
       ['them', 'usually 2 business days. your very first payout can take 7 to 14 tho'],
-      ['them', 'us bank accounts only for now'],
+      ['them', 'US bank accounts only for now'],
     ] },
     { id: 'creators', q: 'Can I pick my creators?', t: [
       ['me', 'can i pick my creators'],
@@ -118,7 +118,7 @@ export function mountFaq({ gsap, host, root }) {
   const HEADLINE = 'Quick questions';
   const title = () => `<h2 class="ttl" aria-label="${HEADLINE}"><span class="typed" aria-hidden="true">${HEADLINE.split(' ').map((w) => `<span class="w">${[...w].map((c) => `<span class="ch">${esc(c)}</span>`).join('')}</span>`).join(' ')}</span><span class="caret" aria-hidden="true"></span></h2>`;
   const cards = () => `<div class="cards">
-      <a class="card mail" href="mailto:support@proovd.co"><span class="ico" aria-hidden="true">${HEADSET}</span><span class="ctx"><span class="ct">Need help?</span><span class="cl">support@proovd.co${ARROW}</span></span></a>
+      <a class="card mail" href="mailto:support@proovd.co?subject=I%20need%20help%20with%20Proovd"><span class="ico" aria-hidden="true">${HEADSET}</span><span class="ctx"><span class="ct">Need help?</span><span class="cl">support@proovd.co${ARROW}</span></span></a>
       <button class="card all" type="button" aria-expanded="${state.all}"><span class="ico" aria-hidden="true">${BOOK}</span><span class="ctx"><span class="ct">All FAQs</span><span class="cl"><span class="lbl">${state.all ? 'Show the top 6' : 'Browse all questions'}</span>${ARROW}</span></span></button>
     </div>`;
   const bubble = ([who, text]) =>
