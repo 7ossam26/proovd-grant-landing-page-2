@@ -22,10 +22,8 @@ export type ClipSource = { codec: string; src: string; type: string };
 export type Clip = {
   sources: ClipSource[];
   poster: string;
-  /** The same footage as an animated AVIF, for phones that refuse to play
-   *  any video without a tap (clip-stack.tsx). */
-  anim: string;
-  /** The clip's length in seconds (the animated image keeps this clock). */
+  /** The clip's length in seconds — the clock it keeps when a phone that
+   *  refuses video shows it as an image (clip-stack.tsx). */
   secs: number;
   creator?: Creator;
 };
@@ -70,7 +68,6 @@ const clip = (name: string, extra: Partial<Clip> = {}): Clip => ({
     },
   ],
   poster: `/videos/${name}.avif`,
-  anim: `/videos/${name}.anim.avif`,
   secs: 4.03,
   ...extra,
 });

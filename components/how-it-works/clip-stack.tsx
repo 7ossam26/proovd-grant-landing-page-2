@@ -377,27 +377,49 @@ const backOut17 = gsap.parseEase("back.out(1.7)");
 const fileName = (src = "") => src.split("/").pop();
 
 /* Phones can refuse to start even a muted inline video without a tap —
-   iPhones in Low Power Mode refuse every one — and then the clips waited for
-   a tap (owner: "the videos still don't autoplay sometimes, you have to
-   click them"). On the first refusal every stack switches to the same
-   footage as animated AVIFs (`clip.anim`, ~90–270 KB each, fetched one
-   clip ahead, only on such a phone), timed by the clip's own length, so
-   the cards play on with no tap — as the loader does with its crank. */
+   iPhones in Low Power Mode refuse every one, by design, and no script can
+   lift that for a <video> (owner: "I just want what exists to autoplay even
+   if my phone is in low power mode"). What Low Power Mode still plays is an
+   image — and Safari plays an MP4 inside an <img> as one (muted, looping,
+   like a GIF). So on the first refusal every stack shows each clip's own
+   file — the very bytes the loader already downloaded (the <video>'s blob),
+   nothing new — in an <img> over the video, on a clock of the clip's length.
+   If an <img> won't show it (not Safari, or a codec its image decoder won't
+   take), the H.264 file is tried; failing that the clip holds its still, and
+   the visitor's next tap anywhere plays every clip as video — one tap
+   unlocks them all for the rest of the visit. */
 let refused = false;
+let unlocked = false;
 const onRefused = new Set<() => void>();
+const onTap = new Set<() => void>();
+const TAPS = ["touchend", "click", "keydown"] as const;
+function armTap() {
+  const fire = () => {
+    for (const ev of TAPS) document.removeEventListener(ev, fire, true);
+    unlocked = true;
+    for (const f of [...onTap]) f();
+  };
+  for (const ev of TAPS) document.addEventListener(ev, fire, true);
+}
 function markRefused() {
   if (refused) return;
   refused = true;
+  armTap();
   for (const f of [...onRefused]) f();
 }
-const animBlobs = new Map<string, Promise<Blob | null>>();
-function animBlob(src: string) {
-  let p = animBlobs.get(src);
+/** Images, not video, until a tap has unlocked the videos. */
+const asImages = () => refused && !unlocked;
+const fileBlobs = new Map<string, Promise<Blob | null>>();
+/** A clip file's bytes (a blob: URL is read from memory, an http one from
+ *  the cache), typed as MP4 so an <img> takes it as one. */
+function fileBlob(src: string) {
+  let p = fileBlobs.get(src);
   if (!p) {
     p = fetch(src)
       .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => (b ? new Blob([b], { type: "video/mp4" }) : null))
       .catch(() => null);
-    animBlobs.set(src, p);
+    fileBlobs.set(src, p);
   }
   return p;
 }
@@ -458,9 +480,11 @@ export function ClipStack({
   const headers = useRef<(HTMLDivElement | null)[]>([]);
   const likeEls = useRef<(HTMLDivElement | null)[]>([]);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
-  const anims = useRef<(HTMLImageElement | null)[]>([]);
-  const animUrl = useRef<string | null>(null);
-  const animToken = useRef(0);
+  const imgs = useRef<(HTMLImageElement | null)[]>([]);
+  const imgUrl = useRef<string | null>(null);
+  const imgToken = useRef(0);
+  /** The clip shows only its still: no <img> could play it (see `refused`). */
+  const stuck = useRef(false);
   const run = useRef<Runner>({
     clip: 0,
     active: false,
@@ -505,51 +529,75 @@ export function ClipStack({
     if (!run.current.playing) timer.pause();
     run.current.timer = timer;
   };
-  const clearAnim = () => {
-    animToken.current++;
-    anims.current.forEach((img, n) => {
-      if (img?.getAttribute("src")) img.removeAttribute("src");
-      layers.current[n]?.removeAttribute("data-anim");
+  const clearImg = () => {
+    imgToken.current++;
+    stuck.current = false;
+    imgs.current.forEach((img, n) => {
+      if (!img) return;
+      img.onload = img.onerror = null;
+      if (img.getAttribute("src")) img.removeAttribute("src");
+      layers.current[n]?.removeAttribute("data-img");
     });
-    if (animUrl.current) URL.revokeObjectURL(animUrl.current);
-    animUrl.current = null;
+    if (imgUrl.current) URL.revokeObjectURL(imgUrl.current);
+    imgUrl.current = null;
   };
-  /** The clip as its animated image, on a timer of the clip's length (the
-   *  header, likes and voice note follow that timer). Each start takes a
-   *  fresh object URL of the downloaded image, so it plays from frame one —
-   *  the same URL again would join the animation where it already was. */
-  const playAnim = (k: number) => {
+  /** The clip's own file in an <img>, on a clock of the clip's length (the
+   *  header, likes and voice note follow it). Each start takes a fresh
+   *  object URL of the same bytes, so it plays from the first frame — the
+   *  same URL again would join the picture where it already was. */
+  const playAsImage = (k: number) => {
     const r = run.current;
     killTimer();
-    clearAnim();
-    const token = animToken.current;
+    clearImg();
+    const token = imgToken.current;
     const clip = clips[k];
     const timer = clock(clip.secs, () => ended(k));
     if (!r.playing) timer.pause();
     r.timer = timer;
-    const next = clips[k + 1];
-    if (next) void animBlob(next.anim);
-    void animBlob(clip.anim).then((blob) => {
-      const img = anims.current[k];
-      const layer = layers.current[k];
-      const now = run.current;
-      if (!blob || !img || token !== animToken.current) return;
-      if (!now.active || now.clip !== k) return;
-      const url = URL.createObjectURL(blob);
-      animUrl.current = url;
-      img.onload = () => {
-        if (token !== animToken.current) return;
-        layer?.setAttribute("data-anim", "");
-        // the picture starts now: start the clock with it
-        timer.restart();
-        if (!run.current.playing) timer.pause();
-      };
-      img.src = url;
-    });
+    const v = videos.current[k];
+    const own =
+      v?.currentSrc ||
+      v?.getAttribute("src") ||
+      clip.sources.find((s) => v?.canPlayType(s.type))?.src ||
+      "";
+    const h264 = clip.sources.find((s) => s.codec === "h264")?.src ?? "";
+    const tries = [...new Set([own, h264].filter(Boolean))];
+    const attempt = (i: number) => {
+      if (token !== imgToken.current) return;
+      if (i >= tries.length) {
+        // nothing would play it: its still, until the next tap
+        stuck.current = true;
+        return;
+      }
+      void fileBlob(tries[i]).then((blob) => {
+        const img = imgs.current[k];
+        const now = run.current;
+        if (token !== imgToken.current || !now.active || now.clip !== k) {
+          return;
+        }
+        if (!blob || !img) {
+          attempt(i + 1);
+          return;
+        }
+        if (imgUrl.current) URL.revokeObjectURL(imgUrl.current);
+        const url = URL.createObjectURL(blob);
+        imgUrl.current = url;
+        img.onload = () => {
+          if (token !== imgToken.current) return;
+          layers.current[k]?.setAttribute("data-img", "");
+          // the picture starts now: start the clock with it
+          timer.restart();
+          if (!run.current.playing) timer.pause();
+        };
+        img.onerror = () => attempt(i + 1);
+        img.src = url;
+      });
+    };
+    attempt(0);
   };
   const play = (k: number) => {
-    if (refused) {
-      playAnim(k);
+    if (asImages()) {
+      playAsImage(k);
       return;
     }
     const v = videos.current[k];
@@ -560,9 +608,10 @@ export function ClipStack({
     const p = v.play();
     p?.catch?.((err: unknown) => {
       const name = (err as { name?: string } | null)?.name;
-      // refused without a tap: every stack goes over to the images
+      // refused without a tap: every stack shows its clips as images
       if (name === "NotAllowedError") {
-        markRefused();
+        if (!refused) markRefused();
+        else playAsImage(k);
         return;
       }
       // interrupted (a pause, a new source): the watchdog starts it again
@@ -589,10 +638,11 @@ export function ClipStack({
     videos.current.forEach((other, n) => {
       if (other && n !== k && !other.paused) other.pause();
     });
-    if (refused) {
-      playAnim(k);
+    if (asImages()) {
+      playAsImage(k);
       return;
     }
+    clearImg();
     if (!v || failedRef.current[k]) {
       holdInstead(k);
       return;
@@ -622,7 +672,7 @@ export function ClipStack({
         r.active = false;
         r.playing = false;
         killTimer();
-        clearAnim();
+        clearImg();
         for (const v of videos.current) {
           if (!v) continue;
           if (!v.paused) v.pause();
@@ -662,20 +712,40 @@ export function ClipStack({
     [],
   );
 
-  // Over to the images the moment any clip is refused (see `refused`); and
-  // a clip that should be playing but sits paused — its start interrupted
-  // by a pause or a new source, or stalled — is started again.
+  // Over to images the moment any clip is refused (see `refused`); on the
+  // tap that unlocks video, every clip is played once inside that tap (which
+  // is what unlocks each one) and paused again — but for the front clip if
+  // nothing could show it. And a clip that should be playing but sits
+  // paused — its start interrupted by a pause or a new source, or stalled —
+  // is started again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reads refs only
   useEffect(() => {
     const toImages = () => {
       for (const v of videos.current) if (v && !v.paused) v.pause();
       const r = run.current;
-      if (r.active) playAnim(r.clip);
+      if (r.active) playAsImage(r.clip);
+    };
+    const tapped = () => {
+      const r = run.current;
+      const wake = r.active && stuck.current;
+      videos.current.forEach((v, n) => {
+        if (!v || failedRef.current[n] || (wake && n === r.clip)) return;
+        const p = v.play();
+        const back = () => {
+          if (!(r.active && n === r.clip && !imgUrl.current && r.playing)) {
+            v.pause();
+          }
+        };
+        if (p?.then) p.then(back, () => {});
+        else back();
+      });
+      if (wake) start(r.clip);
     };
     onRefused.add(toImages);
+    onTap.add(tapped);
     const watchdog = window.setInterval(() => {
       const r = run.current;
-      if (!r.active || !r.playing || refused || r.timer) return;
+      if (!r.active || !r.playing || asImages() || r.timer) return;
       const v = videos.current[r.clip];
       if (v && !failedRef.current[r.clip] && v.paused && !v.ended) {
         play(r.clip);
@@ -683,8 +753,9 @@ export function ClipStack({
     }, WATCHDOG_MS);
     return () => {
       onRefused.delete(toImages);
+      onTap.delete(tapped);
       window.clearInterval(watchdog);
-      clearAnim();
+      clearImg();
     };
   }, []);
 
@@ -900,12 +971,12 @@ export function ClipStack({
               aria-hidden="true"
               draggable={false}
             />
-            {/* the clip as an animated image, only where video is refused
-                (src set by playAnim) */}
+            {/* the clip's own file as an image, only where video is
+                refused (src set by playAsImage) */}
             <img
-              className="hiw-tv__anim"
+              className="hiw-tv__img"
               ref={(el) => {
-                anims.current[k] = el;
+                imgs.current[k] = el;
               }}
               alt=""
               aria-hidden="true"

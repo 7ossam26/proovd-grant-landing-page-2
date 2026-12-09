@@ -203,9 +203,9 @@
 .hiw-tv__clip[data-live] .hiw-tv__still {
   visibility: hidden;
 }
-/* Where video is refused (clip-stack.tsx): the clip as an animated image,
-   over the still, once it has loaded. */
-.hiw-tv__anim {
+/* Where video is refused (clip-stack.tsx): the clip's own MP4 in an <img>
+   (Safari plays it like a GIF), over the still, once it has loaded. */
+.hiw-tv__img {
   position: absolute;
   inset: 0;
   display: block;
@@ -218,7 +218,7 @@
   pointer-events: none;
   visibility: hidden;
 }
-.hiw-tv__clip[data-anim] .hiw-tv__anim {
+.hiw-tv__clip[data-img] .hiw-tv__img {
   visibility: visible;
 }
 .hiw-tv__video {
