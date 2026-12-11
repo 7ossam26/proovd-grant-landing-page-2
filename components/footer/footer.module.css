@@ -52,6 +52,15 @@
   color: #41ed98;
 }
 
+/* switched off in footer.tsx (no href): no hand cursor, no hover colour */
+.link:not([href]) {
+  cursor: default;
+}
+
+.link:not([href]):hover {
+  color: #fafafa;
+}
+
 /* proovd.css draws its own animated underline on every link */
 .link::after {
   content: none;

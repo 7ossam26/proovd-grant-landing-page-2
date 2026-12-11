@@ -29,14 +29,20 @@ const LETTERS: [number, number][] = [
   [82.8, 100],
 ];
 
-const LINKS: { label: string; href: string }[] = [
+/**
+ * `off`: shown, but not a link (owner, 2026-12-11: the policy pages are
+ * being updated). It renders an `<a>` with no href — no navigation, not
+ * focusable — so the layout and footer-motion's `nav a` pop are unchanged.
+ * Delete the flag to turn a link back on; its href is kept here for that.
+ */
+const LINKS: { label: string; href: string; off?: boolean }[] = [
   { label: "Sign up / Sign in", href: siteConfig.founderUrl },
-  { label: "Acceptable Use Policy", href: `${APP}/aup` },
-  { label: "Fulfillment Policy", href: `${APP}/fulfillment` },
-  { label: "For Payment Processors", href: `${APP}/safety` },
+  { label: "Acceptable Use Policy", href: `${APP}/aup`, off: true },
+  { label: "Fulfillment Policy", href: `${APP}/fulfillment`, off: true },
+  { label: "For Payment Processors", href: `${APP}/safety`, off: true },
   { label: "For Content Creators", href: siteConfig.affiliateUrl },
-  { label: "Terms of Service", href: `${APP}/terms` },
-  { label: "Refund Policy", href: `${APP}/refunds` },
+  { label: "Terms of Service", href: `${APP}/terms`, off: true },
+  { label: "Refund Policy", href: `${APP}/refunds`, off: true },
   { label: "Get in touch", href: "mailto:support@proovd.co" },
 ];
 
@@ -49,7 +55,12 @@ export function Footer() {
       <footer className={styles.footer} data-footer data-cue data-keep>
         <nav className={styles.links} aria-label="Footer" data-cue data-keep>
           {LINKS.map((l) => (
-            <a key={l.label} className={styles.link} href={l.href}>
+            <a
+              key={l.label}
+              className={styles.link}
+              href={l.off ? undefined : l.href}
+              aria-disabled={l.off || undefined}
+            >
               {l.label}
             </a>
           ))}

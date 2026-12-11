@@ -99,18 +99,19 @@ describe("landing page smoke test", () => {
     expect(nav?.querySelector("[data-nav-logo]")).toBeInTheDocument();
     const footer = container.querySelector("[data-footer]");
     expect(footer).toBeInTheDocument();
-    // the owner's footer links (2026-12-09)
+    // the owner's footer links (2026-12-09); the policy ones are switched
+    // off (no href) while the policy pages are updated (2026-12-11)
     const footerLinks = [...(footer?.querySelectorAll("nav a") ?? [])].map(
       (a) => [a.textContent, a.getAttribute("href")],
     );
     expect(footerLinks).toEqual([
       ["Sign up / Sign in", siteConfig.founderUrl],
-      ["Acceptable Use Policy", "https://app.proovd.co/aup"],
-      ["Fulfillment Policy", "https://app.proovd.co/fulfillment"],
-      ["For Payment Processors", "https://app.proovd.co/safety"],
+      ["Acceptable Use Policy", null],
+      ["Fulfillment Policy", null],
+      ["For Payment Processors", null],
       ["For Content Creators", siteConfig.affiliateUrl],
-      ["Terms of Service", "https://app.proovd.co/terms"],
-      ["Refund Policy", "https://app.proovd.co/refunds"],
+      ["Terms of Service", null],
+      ["Refund Policy", null],
       ["Get in touch", "mailto:support@proovd.co"],
     ]);
   });
